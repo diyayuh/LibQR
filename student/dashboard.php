@@ -151,26 +151,16 @@ $overdueCount = $stmt->fetchColumn();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>Student Dashboard | LibQR</title>
+    <title>Student Dashboard | VSU QRLibrary</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
+    <link rel="stylesheet" href="../assets/library-theme.css">
 </head>
 
-<body class="bg-light">
+<body class="library-theme library-shell">
 
-<nav class="navbar navbar-dark bg-primary px-4">
-    <a class="navbar-brand fw-bold" href="dashboard.php">LibQR</a>
-
-    <div class="text-white">
-        <?= htmlspecialchars($_SESSION['username'], ENT_QUOTES, 'UTF-8') ?>
-
-        <a href="/vsuQrLib/actions/logout.php"
-           class="text-white text-decoration-none ms-3">
-            Logout
-        </a>
-    </div>
-</nav>
+<?php require __DIR__ . '/../includes/library_navigation.php'; ?>
 
 <div class="container py-5">
 

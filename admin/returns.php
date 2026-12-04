@@ -1,395 +1,190 @@
 <?php
 require_once __DIR__ . '/../includes/auth_check.php';
+requireRole('Admin');
+require_once __DIR__ . '/../includes/functions.php';
+require_once __DIR__ . '/../includes/circulation.php';
+
+if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+    header('Allow: GET');
+    http_response_code(405);
+    exit('Use the QR Scanner or its manual fallback to process returns.');
+}
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/../includes/csrf.php';
 
-if ($_SESSION['role'] !== 'Admin') {
-    header('Location: /vsuQrLib/auth/login.php');
-    exit;
+$filters = [
+    'search' => circulationText($_GET['search'] ?? '', 200),
+    'status' => in_array($_GET['status'] ?? '', ['returned', 'outstanding'], true) ? $_GET['status'] : '',
+    'borrow_date' => circulationDate($_GET['borrow_date'] ?? null) ?? '',
+    'return_date' => circulationDate($_GET['return_date'] ?? null) ?? '',
+];
+$page = max(1, min(100000, circulationId($_GET['page'] ?? null)));
+$urlParams = array_filter($filters, static fn($value) => $value !== '');
+if ($page > 1) {
+    $urlParams['page'] = $page;
 }
-
-function e($value) {
-    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
-}
-
-$message = '';
-$messageType = 'success';
-
-// Process book return
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
-    if (!verifyCSRFToken($_POST['csrf_token'] ?? '')) {
-        die('Invalid security token. Please refresh the page and try again.');
+$returnListUrl = 'returns.php' . ($urlParams ? '?' . http_build_query($urlParams) : '');
+$records = [];
+$detail = null;
+$error = '';
+foreach (['borrow_date', 'return_date'] as $field) {
+    if (!empty($_GET[$field]) && $filters[$field] === '') {
+        $error = 'Enter valid borrowing and return dates.';
     }
-
-    $borrowingId = filter_input(INPUT_POST, 'borrowing_id', FILTER_VALIDATE_INT);
-    $remarks = trim($_POST['remarks'] ?? '');
-
-    if (!$borrowingId) {
-        $message = 'Invalid borrowing record.';
-        $messageType = 'danger';
-    } elseif (strlen($remarks) > 500) {
-        $message = 'Remarks must not exceed 500 characters.';
-        $messageType = 'danger';
-    } else {
-        try {
-            $pdo->beginTransaction();
-
-            // Lock the borrowing record to prevent duplicate processing
-            $stmt = $pdo->prepare("
-                SELECT borrowing_id, copy_id, status
-                FROM borrowings
-                WHERE borrowing_id = ?
-                FOR UPDATE
-            ");
-            $stmt->execute([$borrowingId]);
-            $borrowing = $stmt->fetch(PDO::FETCH_ASSOC);
-
-            if (!$borrowing || $borrowing['status'] !== 'Borrowed') {
-                throw new Exception('This borrowing record is not available for return.');
-            }
-
-            // Check whether a return record already exists
-            $stmt = $pdo->prepare("
-                SELECT COUNT(*)
-                FROM returns
-                WHERE borrowing_id = ?
-            ");
-            $stmt->execute([$borrowingId]);
-
-            if ($stmt->fetchColumn() > 0) {
-                throw new Exception('This book has already been returned.');
-            }
-
-            // Record the return
-            $stmt = $pdo->prepare("
-                INSERT INTO returns (
-                    borrowing_id,
-                    processed_by,
-                    return_date,
-                    remarks
-                )
-                VALUES (?, ?, NOW(), ?)
-            ");
-
-            $stmt->execute([
-                $borrowingId,
-                $_SESSION['user_id'],
-                $remarks
-            ]);
-
-            // Update borrowing status
-            $stmt = $pdo->prepare("
-                UPDATE borrowings
-                SET status = 'Returned'
-                WHERE borrowing_id = ?
-            ");
-            $stmt->execute([$borrowingId]);
-
-            // Make the physical book copy available again
-            $stmt = $pdo->prepare("
-                UPDATE book_copies
-                SET status = 'Available'
-                WHERE copy_id = ?
-            ");
-            $stmt->execute([$borrowing['copy_id']]);
-
-            $pdo->commit();
-
-            header('Location: returns.php?returned=1');
-            exit;
-
-        } catch (Exception $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-
-            $message = $e->getMessage();
-            $messageType = 'danger';
-
-        } catch (Throwable $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-
-            $message = 'An unexpected error occurred while processing the return.';
-            $messageType = 'danger';
+}
+try {
+    if ($error === '') {
+        $records = circulationRecords($pdo, $filters, 51, ($page - 1) * 50);
+    }
+    if (isset($_GET['id'])) {
+        $id = circulationId($_GET['id']);
+        $detail = $id ? (circulationRecords($pdo, ['id' => $id], 1)[0] ?? null) : null;
+        if (!$detail) {
+            $error = 'Return record not found.';
         }
     }
+} catch (PDOException $exception) {
+    error_log('Return monitoring failed (code ' . $exception->getCode() . ').');
+    $error = 'Unable to load return records. Please try again.';
 }
+$next = count($records) > 50 && $page < 100000;
+$records = array_slice($records, 0, 50);
 
-if (isset($_GET['returned'])) {
-    $message = 'Book return processed successfully. The book is now available.';
-    $messageType = 'success';
+function returnStatus(array $record): string
+{
+    if ($record['return_id'] !== null) {
+        return 'Returned';
+    }
+    return $record['loan_status'] === 'Borrowed' ? 'Outstanding' : 'Return record missing';
 }
-
-// Get all currently borrowed books that have not been returned
-$stmt = $pdo->query("
-    SELECT
-        b.borrowing_id,
-        b.borrow_date,
-        b.due_date,
-        s.school_id,
-        s.first_name,
-        s.last_name,
-        bk.title,
-        bk.author,
-        bc.accession_number
-    FROM borrowings b
-    INNER JOIN students s
-        ON b.student_id = s.student_id
-    INNER JOIN book_copies bc
-        ON b.copy_id = bc.copy_id
-    INNER JOIN books bk
-        ON bc.book_id = bk.book_id
-    WHERE b.status = 'Borrowed'
-    AND NOT EXISTS (
-        SELECT 1
-        FROM returns r
-        WHERE r.borrowing_id = b.borrowing_id
-    )
-    ORDER BY b.due_date ASC, b.borrowing_id DESC
-");
-
-$borrowings = $stmt->fetchAll(PDO::FETCH_ASSOC);
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Return Management | LibQR</title>
-
+    <title>Return Management | VSU QRLibrary</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/library-theme.css">
 </head>
+<body class="library-theme library-shell">
+<?php require __DIR__ . '/../includes/library_navigation.php'; ?>
+<main class="container-fluid px-3 px-lg-4 py-4">
+    <h1 class="h2 mb-3">Return Management</h1>
 
-<body class="bg-light">
+    <?php if ($error !== ''): ?><div class="alert alert-danger" role="alert"><?= escape($error) ?></div><?php endif; ?>
 
-<nav class="navbar navbar-dark bg-primary px-4">
-    <a class="navbar-brand fw-bold" href="dashboard.php">LibQR Admin</a>
-
-    <div>
-        <span class="text-white me-3">
-            <?= e($_SESSION['username']) ?>
-        </span>
-
-        <a href="/vsuQrLib/logout.php" class="btn btn-light btn-sm">
-            Logout
-        </a>
-    </div>
-</nav>
-
-<div class="container py-5">
-
-    <div class="mb-4">
-        <h2 class="fw-bold">Return Management</h2>
-        <p class="text-muted">
-            Manage currently borrowed books and process their returns.
-        </p>
-    </div>
-
-    <?php if ($message): ?>
-        <div class="alert alert-<?= e($messageType) ?> alert-dismissible fade show">
-            <?= e($message) ?>
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    <section class="card mb-4" aria-labelledby="return-search-heading">
+        <div class="card-body">
+            <h2 class="h5" id="return-search-heading">Search return records</h2>
+            <form method="get" action="returns.php">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label for="return-search" class="form-label">Student ID, name, title, ISBN, copy ID, or QR code</label>
+                        <input id="return-search" name="search" type="search" class="form-control" maxlength="200"
+                               value="<?= escape($filters['search']) ?>">
+                    </div>
+                    <div class="col-sm-4">
+                        <label class="form-label" for="filter-borrow-date">Borrowing date</label>
+                        <input class="form-control" id="filter-borrow-date" name="borrow_date" type="date"
+                               value="<?= escape($filters['borrow_date']) ?>">
+                    </div>
+                    <div class="col-sm-4">
+                        <label class="form-label" for="filter-return-date">Return date</label>
+                        <input class="form-control" id="filter-return-date" name="return_date" type="date"
+                               value="<?= escape($filters['return_date']) ?>">
+                    </div>
+                    <div class="col-sm-4">
+                        <label class="form-label" for="return-status">Return status</label>
+                        <select class="form-select" id="return-status" name="status">
+                            <option value="">All records</option>
+                            <option value="returned" <?= $filters['status'] === 'returned' ? 'selected' : '' ?>>Returned</option>
+                            <option value="outstanding" <?= $filters['status'] === 'outstanding' ? 'selected' : '' ?>>Outstanding</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <button class="btn btn-primary" type="submit">Search</button>
+                    <a href="returns.php" class="btn btn-outline-secondary">Clear filters</a>
+                </div>
+            </form>
         </div>
+    </section>
+
+    <?php if ($detail): ?>
+        <section class="card mb-4" id="return-details" aria-labelledby="return-details-heading">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                    <h2 class="h5" id="return-details-heading">Return details</h2>
+                    <a href="<?= escape($returnListUrl) ?>" class="btn btn-sm btn-outline-secondary">Close details</a>
+                </div>
+                <dl class="row text-break mb-0">
+                    <dt class="col-sm-4">Student</dt>
+                    <dd class="col-sm-8"><?= escape($detail['first_name'] . ' ' . $detail['last_name']) ?> (<?= escape($detail['school_id']) ?>)</dd>
+                    <dt class="col-sm-4">Book</dt>
+                    <dd class="col-sm-8"><?= escape($detail['title']) ?> · <?= escape($detail['author']) ?></dd>
+                    <dt class="col-sm-4">ISBN</dt><dd class="col-sm-8"><?= escape($detail['isbn'] ?? '—') ?></dd>
+                    <dt class="col-sm-4">Copy</dt>
+                    <dd class="col-sm-8"><?= escape($detail['accession_number']) ?> (ID <?= (int) $detail['copy_id'] ?>)</dd>
+                    <dt class="col-sm-4">Borrowing date</dt><dd class="col-sm-8"><?= escape($detail['borrow_date'] ?? '—') ?></dd>
+                    <dt class="col-sm-4">Due date</dt><dd class="col-sm-8"><?= escape($detail['due_date']) ?></dd>
+                    <dt class="col-sm-4">Return date</dt><dd class="col-sm-8"><?= escape($detail['return_date'] ?? '—') ?></dd>
+                    <dt class="col-sm-4">Status</dt><dd class="col-sm-8"><?= escape(returnStatus($detail)) ?></dd>
+                    <dt class="col-sm-4">Processed by</dt><dd class="col-sm-8"><?= escape($detail['returned_by'] ?? '—') ?></dd>
+                    <dt class="col-sm-4">Remarks</dt><dd class="col-sm-8"><?= escape($detail['remarks'] ?: '—') ?></dd>
+                </dl>
+            </div>
+        </section>
     <?php endif; ?>
 
-    <div class="card border-0 shadow-sm">
+    <section class="card" aria-labelledby="return-results-heading">
         <div class="card-body">
-
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h5 class="fw-bold mb-0">Currently Borrowed Books</h5>
-
-                <span class="badge bg-primary">
-                    <?= count($borrowings) ?> Record(s)
-                </span>
-            </div>
-
-            <div class="table-responsive">
-
-                <table class="table table-hover align-middle">
-
-                    <thead class="table-light">
+            <h2 class="h5" id="return-results-heading">Return records</h2>
+            <div class="table-responsive" tabindex="0" role="region" aria-label="Return records">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
                         <tr>
-                            <th>Student</th>
-                            <th>School ID</th>
-                            <th>Book Title</th>
-                            <th>Accession Number</th>
-                            <th>Borrow Date</th>
-                            <th>Due Date</th>
-                            <th>Status</th>
-                            <th>Action</th>
+                            <th scope="col">Student ID</th><th scope="col">Student</th><th scope="col">Book title</th>
+                            <th scope="col">Copy</th><th scope="col">Borrowing date</th><th scope="col">Due date</th>
+                            <th scope="col">Return date</th><th scope="col">Status</th><th scope="col">Details</th>
                         </tr>
                     </thead>
-
                     <tbody>
-
-                    <?php if ($borrowings): ?>
-
-                        <?php foreach ($borrowings as $record): ?>
-
-                            <?php
-                            $isOverdue = $record['due_date'] < date('Y-m-d');
-                            ?>
-
+                        <?php foreach ($records as $record): ?>
+                            <?php $status = returnStatus($record); ?>
                             <tr>
-                                <td>
-                                    <?= e($record['first_name'] . ' ' . $record['last_name']) ?>
-                                </td>
-
-                                <td><?= e($record['school_id']) ?></td>
-
-                                <td>
-                                    <strong><?= e($record['title']) ?></strong>
-                                    <br>
-                                    <small class="text-muted">
-                                        <?= e($record['author']) ?>
-                                    </small>
-                                </td>
-
-                                <td><?= e($record['accession_number']) ?></td>
-
-                                <td><?= e($record['borrow_date']) ?></td>
-
-                                <td><?= e($record['due_date']) ?></td>
-
-                                <td>
-                                    <?php if ($isOverdue): ?>
-                                        <span class="badge bg-danger">Overdue</span>
-                                    <?php else: ?>
-                                        <span class="badge bg-primary">Borrowed</span>
-                                    <?php endif; ?>
-                                </td>
-
-                                <td>
-                                    <button
-                                        type="button"
-                                        class="btn btn-success btn-sm"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#returnModal"
-                                        data-id="<?= (int) $record['borrowing_id'] ?>"
-                                        data-title="<?= e($record['title']) ?>"
-                                        data-student="<?= e($record['first_name'] . ' ' . $record['last_name']) ?>"
-                                    >
-                                        Process Return
-                                    </button>
-                                </td>
+                                <td class="text-break"><?= escape($record['school_id']) ?></td>
+                                <td class="text-break"><?= escape($record['first_name'] . ' ' . $record['last_name']) ?></td>
+                                <td class="text-break"><?= escape($record['title']) ?></td>
+                                <td class="text-break"><?= escape($record['accession_number']) ?></td>
+                                <td><?= escape($record['borrow_date'] ? substr($record['borrow_date'], 0, 10) : '—') ?></td>
+                                <td><?= escape($record['due_date']) ?></td>
+                                <td><?= escape($record['return_date'] ? substr($record['return_date'], 0, 10) : '—') ?></td>
+                                <td><span class="badge <?= $status === 'Returned' ? 'text-bg-success' : 'text-bg-warning' ?>"><?= escape($status) ?></span></td>
+                                <td><a class="btn btn-sm btn-outline-primary text-nowrap"
+                                       href="returns.php?<?= escape(http_build_query($urlParams + ['id' => $record['borrowing_id']])) ?>#return-details">View Details</a></td>
                             </tr>
-
                         <?php endforeach; ?>
-
-                    <?php else: ?>
-
-                        <tr>
-                            <td colspan="8" class="text-center text-muted py-4">
-                                No currently borrowed books.
-                            </td>
-                        </tr>
-
-                    <?php endif; ?>
-
+                        <?php if (!$records): ?>
+                            <tr><td colspan="9" class="text-center text-muted py-3">No return records to display.</td></tr>
+                        <?php endif; ?>
                     </tbody>
                 </table>
-
             </div>
+            <?php if ($page > 1 || $next): ?>
+                <nav class="d-flex flex-wrap gap-2 align-items-center mt-3" aria-label="Return records pages">
+                    <?php if ($page > 1): ?>
+                        <a class="btn btn-outline-secondary btn-sm"
+                           href="returns.php?<?= escape(http_build_query(array_replace($urlParams, ['page' => $page - 1]))) ?>">Previous</a>
+                    <?php endif; ?>
+                    <span>Page <?= $page ?></span>
+                    <?php if ($next): ?>
+                        <a class="btn btn-outline-secondary btn-sm"
+                           href="returns.php?<?= escape(http_build_query(array_replace($urlParams, ['page' => $page + 1]))) ?>">Next</a>
+                    <?php endif; ?>
+                </nav>
+            <?php endif; ?>
         </div>
-    </div>
-
-    <a href="dashboard.php" class="btn btn-outline-secondary mt-3">
-        Back to Dashboard
-    </a>
-
-</div>
-
-<!-- Return Confirmation Modal -->
-<div class="modal fade" id="returnModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
-
-        <div class="modal-content">
-
-            <form method="POST" action="returns.php">
-
-                <div class="modal-header">
-                    <h5 class="modal-title fw-bold">Process Book Return</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-
-                <div class="modal-body">
-
-                    <p class="mb-1">
-                        <strong>Student:</strong>
-                        <span id="modalStudent"></span>
-                    </p>
-
-                    <p>
-                        <strong>Book:</strong>
-                        <span id="modalTitle"></span>
-                    </p>
-
-                    <input type="hidden" name="borrowing_id" id="modalBorrowingId">
-
-                    <input
-                        type="hidden"
-                        name="csrf_token"
-                        value="<?= e(generateCSRFToken()) ?>"
-                    >
-
-                    <label for="remarks" class="form-label">
-                        Remarks (Optional)
-                    </label>
-
-                    <textarea
-                        name="remarks"
-                        id="remarks"
-                        class="form-control"
-                        rows="3"
-                        maxlength="500"
-                        placeholder="Enter return remarks, if any..."
-                    ></textarea>
-
-                    <div class="alert alert-warning mt-3 mb-0">
-                        Are you sure you want to process this book return?
-                        The book copy will become available again.
-                    </div>
-
-                </div>
-
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                        Cancel
-                    </button>
-
-                    <button type="submit" class="btn btn-success">
-                        Confirm Return
-                    </button>
-                </div>
-
-            </form>
-
-        </div>
-    </div>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-
-<script>
-const returnModal = document.getElementById('returnModal');
-
-returnModal.addEventListener('show.bs.modal', function (event) {
-    const button = event.relatedTarget;
-
-    document.getElementById('modalBorrowingId').value =
-        button.getAttribute('data-id');
-
-    document.getElementById('modalTitle').textContent =
-        button.getAttribute('data-title');
-
-    document.getElementById('modalStudent').textContent =
-        button.getAttribute('data-student');
-});
-</script>
-
+    </section>
+</main>
 </body>
 </html>

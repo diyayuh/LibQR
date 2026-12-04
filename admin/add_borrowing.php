@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../includes/auth_check.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/csrf.php';
+require_once __DIR__ . '/../includes/circulation.php';
 
 if ($_SESSION['role'] !== 'Admin') {
     header('Location: /vsuQrLib/auth/login.php');
@@ -14,123 +15,28 @@ function e($value) {
 
 $error = '';
 
-$selectedStudent = $_POST['student_id'] ?? '';
-$selectedCopy = $_POST['copy_id'] ?? '';
+$selectedStudent = circulationId($_POST['student_id'] ?? null);
+$selectedCopy = circulationId($_POST['copy_id'] ?? null);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
+    if (!verifyCSRFToken($_POST['csrf_token'] ?? '')) {
+        http_response_code(403);
+        exit('Invalid security token. Refresh the page and try again.');
+    }
     try {
-        verifyCSRFToken($_POST['csrf_token'] ?? '');
-
-        $student_id = filter_input(INPUT_POST, 'student_id', FILTER_VALIDATE_INT);
-        $copy_id = filter_input(INPUT_POST, 'copy_id', FILTER_VALIDATE_INT);
-        $borrow_date = $_POST['borrow_date'] ?? '';
-        $due_date = $_POST['due_date'] ?? '';
-
-        if (!$student_id || !$copy_id || !$borrow_date || !$due_date) {
-            throw new Exception('Please complete all required fields.');
-        }
-
-        $borrowDateObject = DateTime::createFromFormat('!Y-m-d', $borrow_date);
-        $dueDateObject = DateTime::createFromFormat('!Y-m-d', $due_date);
-
-        if (
-            !$borrowDateObject ||
-            $borrowDateObject->format('Y-m-d') !== $borrow_date ||
-            !$dueDateObject ||
-            $dueDateObject->format('Y-m-d') !== $due_date
-        ) {
-            throw new Exception('Please enter valid borrowing and due dates.');
-        }
-
-        if ($due_date < $borrow_date) {
-            throw new Exception('Due date cannot be earlier than borrowing date.');
-        }
-
-        $pdo->beginTransaction();
-
-        // Verify student account is active.
-        $studentStmt = $pdo->prepare("
-            SELECT s.student_id
-            FROM students s
-            INNER JOIN users u ON s.user_id = u.user_id
-            WHERE s.student_id = ?
-              AND u.role = 'Student'
-              AND u.is_active = 1
-            FOR UPDATE
-        ");
-
-        $studentStmt->execute([$student_id]);
-
-        if (!$studentStmt->fetch()) {
-            throw new Exception('Selected student is not active or does not exist.');
-        }
-
-        // Lock and verify the selected book copy.
-        $copyStmt = $pdo->prepare("
-            SELECT copy_id
-            FROM book_copies
-            WHERE copy_id = ?
-              AND status = 'Available'
-            FOR UPDATE
-        ");
-
-        $copyStmt->execute([$copy_id]);
-
-        if (!$copyStmt->fetch()) {
-            throw new Exception('This book copy is no longer available.');
-        }
-
-        // Create borrowing record.
-        $insertStmt = $pdo->prepare("
-            INSERT INTO borrowings
-                (student_id, copy_id, processed_by, borrow_date, due_date, status)
-            VALUES (?, ?, ?, ?, ?, 'Borrowed')
-        ");
-
-        $insertStmt->execute([
-            $student_id,
-            $copy_id,
-            $_SESSION['user_id'],
-            $borrow_date,
-            $due_date
-        ]);
-
-        // Update physical copy status.
-        $updateStmt = $pdo->prepare("
-            UPDATE book_copies
-            SET status = 'Borrowed'
-            WHERE copy_id = ?
-        ");
-
-        $updateStmt->execute([$copy_id]);
-
-        $pdo->commit();
-
-        header('Location: borrowings.php?added=1');
+        recordBorrowing($pdo, (int) $_SESSION['user_id'], $selectedStudent,
+            $selectedCopy, $_POST['borrow_date'] ?? null, $_POST['due_date'] ?? null);
+        header('Location: borrowings.php?added=1', true, 303);
         exit;
-
-    } catch (Throwable $e) {
-
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
-        }
-
-        $error = $e->getMessage();
+    } catch (DomainException $exception) {
+        $error = $exception->getMessage();
+    } catch (Throwable $exception) {
+        error_log('Borrowing failed (code ' . $exception->getCode() . ').');
+        $error = 'Unable to record the borrowing. Please try again.';
     }
 }
 
-// Get active students.
-$studentStmt = $pdo->query("
-    SELECT s.student_id, s.school_id, s.first_name, s.last_name
-    FROM students s
-    INNER JOIN users u ON s.user_id = u.user_id
-    WHERE u.role = 'Student'
-      AND u.is_active = 1
-    ORDER BY s.last_name, s.first_name
-");
-
-$students = $studentStmt->fetchAll(PDO::FETCH_ASSOC);
+$students = circulationStudents($pdo);
 
 // Get available book copies, including QR identifiers.
 $copyStmt = $pdo->query("
@@ -169,7 +75,7 @@ foreach ($copies as $copy) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>Record Borrowing | LibQR</title>
+    <title>Record Borrowing | VSU QRLibrary</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
@@ -187,28 +93,12 @@ foreach ($copies as $copy) {
             display: none;
         }
     </style>
+    <link rel="stylesheet" href="../assets/library-theme.css">
 </head>
 
-<body class="bg-light">
+<body class="library-theme library-shell">
 
-<nav class="navbar navbar-dark bg-primary px-4">
-
-    <a class="navbar-brand fw-bold" href="dashboard.php">
-        LibQR Admin
-    </a>
-
-    <div>
-        <span class="text-white me-3">
-            <?= e($_SESSION['username']) ?>
-        </span>
-
-        <a href="/vsuQrLib/logout.php"
-           class="btn btn-light btn-sm">
-            Logout
-        </a>
-    </div>
-
-</nav>
+<?php require __DIR__ . '/../includes/library_navigation.php'; ?>
 
 <div class="container py-5">
 
@@ -433,7 +323,7 @@ foreach ($copies as $copy) {
                             type="date"
                             name="borrow_date"
                             class="form-control"
-                            value="<?= e($_POST['borrow_date'] ?? date('Y-m-d')) ?>"
+                            value="<?= e(circulationDate($_POST['borrow_date'] ?? null) ?? date('Y-m-d')) ?>"
                             required
                         >
 
@@ -449,7 +339,7 @@ foreach ($copies as $copy) {
                             type="date"
                             name="due_date"
                             class="form-control"
-                            value="<?= e($_POST['due_date'] ?? '') ?>"
+                            value="<?= e(circulationDate($_POST['due_date'] ?? null) ?? '') ?>"
                             required
                         >
 

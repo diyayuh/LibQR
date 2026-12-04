@@ -61,22 +61,14 @@ $borrowings = $stmt->fetchAll(PDO::FETCH_ASSOC);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Borrowing Management | LibQR</title>
+    <title>Borrowing Management | VSU QRLibrary</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/library-theme.css">
 </head>
 
-<body class="bg-light">
+<body class="library-theme library-shell">
 
-<nav class="navbar navbar-dark bg-primary px-4">
-    <a class="navbar-brand fw-bold" href="dashboard.php">LibQR Admin</a>
-
-    <div>
-        <span class="text-white me-3">
-            <?= e($_SESSION['username']) ?>
-        </span>
-        <a href="/vsuQrLib/logout.php" class="btn btn-light btn-sm">Logout</a>
-    </div>
-</nav>
+<?php require __DIR__ . '/../includes/library_navigation.php'; ?>
 
 <div class="container-fluid py-4 px-4">
 
@@ -86,15 +78,16 @@ $borrowings = $stmt->fetchAll(PDO::FETCH_ASSOC);
             <p class="text-muted mb-0">Manage student book borrowing records.</p>
         </div>
 
-        <a href="add_borrowing.php" class="btn btn-primary">
-            + Record Borrowing
-        </a>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="scan_qr.php?mode=borrow" class="btn btn-primary">Borrow with QR</a>
+            <a href="add_borrowing.php" class="btn btn-outline-primary">Record borrowing manually</a>
+        </div>
     </div>
 
     <?php if (isset($_GET['added'])): ?>
         <div class="alert alert-success alert-dismissible fade show">
             Borrowing record successfully created!
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"><svg class="library-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#x"></use></svg></button>
         </div>
     <?php endif; ?>
 

@@ -17,7 +17,6 @@ $csrfToken = generateCSRFToken();
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
     <style>
         * {
@@ -32,18 +31,6 @@ $csrfToken = generateCSRFToken();
                 "SF Pro Display", "SF Pro Text",
                 "Helvetica Neue", Arial, sans-serif;
 
-            background:
-                linear-gradient(
-                    120deg,
-                    rgba(0, 25, 12, 0.72),
-                    rgba(0, 35, 20, 0.42),
-                    rgba(0, 0, 0, 0.12)
-                ),
-                url('/vsuQrLib/assets/images/vsu-background.png');
-
-            background-size: cover;
-            background-position: center;
-            background-attachment: fixed;
         }
 
         /* CENTERED LAYOUT */
@@ -404,9 +391,10 @@ $csrfToken = generateCSRFToken();
             }
         }
     </style>
+    <link rel="stylesheet" href="../assets/library-theme.css">
 </head>
 
-<body>
+<body class="library-theme">
 
 <div class="login-wrapper">
 
@@ -464,7 +452,7 @@ $csrfToken = generateCSRFToken();
 
                 <div class="input-wrapper">
 
-                    <i class="bi bi-person input-icon" aria-hidden="true"></i>
+                    <svg class="library-icon input-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#user"></use></svg>
 
                     <input
                         type="text"
@@ -489,7 +477,7 @@ $csrfToken = generateCSRFToken();
 
                 <div class="input-wrapper">
 
-                    <i class="bi bi-lock input-icon" aria-hidden="true"></i>
+                    <svg class="library-icon input-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#lock"></use></svg>
 
                     <input
                         type="password"
@@ -509,7 +497,7 @@ $csrfToken = generateCSRFToken();
                         aria-label="Show password"
                         aria-pressed="false"
                     >
-                        <i class="bi bi-eye" id="passwordIcon" aria-hidden="true"></i>
+                        <svg class="library-icon" aria-hidden="true" focusable="false" id="passwordIcon"><use href="../assets/lucide.svg#eye"></use></svg>
                     </button>
 
                 </div>
@@ -558,9 +546,8 @@ function togglePassword() {
 
     password.type = isHidden ? 'text' : 'password';
 
-    icon.className = isHidden
-        ? 'bi bi-eye-slash'
-        : 'bi bi-eye';
+    const iconName = isHidden ? "eye-off" : "eye";
+    icon.querySelector("use").setAttribute("href", "../assets/lucide.svg#" + iconName);
 
     toggle.setAttribute(
         'aria-label',

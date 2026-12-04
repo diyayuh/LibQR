@@ -128,28 +128,15 @@ $recentBorrowings = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>Library Reports | LibQR</title>
+    <title>Library Reports | VSU QRLibrary</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/library-theme.css">
 </head>
 
-<body class="bg-light">
+<body class="library-theme library-shell">
 
-<nav class="navbar navbar-dark bg-primary px-4">
-    <a class="navbar-brand fw-bold" href="dashboard.php">
-        LibQR Admin
-    </a>
-
-    <div>
-        <span class="text-white me-3">
-            <?= e($_SESSION['username']) ?>
-        </span>
-
-        <a href="/vsuQrLib/logout.php" class="btn btn-light btn-sm">
-            Logout
-        </a>
-    </div>
-</nav>
+<?php require __DIR__ . '/../includes/library_navigation.php'; ?>
 
 <div class="container py-5">
 
@@ -384,10 +371,6 @@ $recentBorrowings = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         </div>
     </div>
-
-    <a href="dashboard.php" class="btn btn-outline-secondary mt-3">
-        Back to Dashboard
-    </a>
 
 </div>
 

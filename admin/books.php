@@ -10,8 +10,14 @@ if ($_SESSION['role'] !== 'Admin') {
 require_once __DIR__ . '/../config/database.php';
 
 // Search functionality
-$search = trim($_GET['search'] ?? '');
-$categoryFilter = $_GET['category'] ?? '';
+$search = is_string($_GET['search'] ?? null) ? trim($_GET['search']) : '';
+$categoryFilter = is_string($_GET['category'] ?? null) ? $_GET['category'] : '';
+$notice = match (true) {
+    isset($_GET['added']) => 'Book added successfully.',
+    isset($_GET['updated']) => 'Book updated successfully.',
+    isset($_GET['deleted']) => 'Book deleted successfully.',
+    default => '',
+};
 
 // Get categories for dropdown
 $categoryStmt = $pdo->query(
@@ -54,13 +60,13 @@ $params = [];
 if ($search !== '') {
     $sql .= "
         AND (
-            b.title LIKE :search
-            OR b.author LIKE :search
-            OR b.isbn LIKE :search
+            b.title LIKE :title_search
+            OR b.author LIKE :author_search
+            OR b.isbn LIKE :isbn_search
         )
     ";
 
-    $params['search'] = "%$search%";
+    $params += ['title_search' => "%$search%", 'author_search' => "%$search%", 'isbn_search' => "%$search%"];
 }
 
 if ($categoryFilter !== '') {
@@ -86,6 +92,12 @@ function e($value) {
     );
 }
 
+if (($_GET['view'] ?? '') === 'rows') {
+    header('Content-Type: text/html; charset=UTF-8');
+    require __DIR__ . '/../includes/book_rows.php';
+    exit;
+}
+
 ?>
 
 <!DOCTYPE html>
@@ -101,93 +113,19 @@ function e($value) {
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
+    <link rel="stylesheet" href="../assets/library-theme.css">
 </head>
 
-<body class="bg-light">
+<body class="library-theme library-shell">
 
-<!-- Navigation -->
-<nav class="navbar navbar-dark bg-primary px-4">
-
-    <a href="dashboard.php"
-       class="navbar-brand fw-bold text-white text-decoration-none">
-        VSU QRLibrary
-    </a>
-
-    <span class="text-white">
-        Admin: <?= e($_SESSION['username']) ?>
-    </span>
-
-</nav>
+<?php require __DIR__ . '/../includes/library_navigation.php'; ?>
 
 <div class="container-fluid">
 
     <div class="row">
 
-        <!-- Sidebar -->
-        <aside class="col-md-2 bg-white min-vh-100 shadow-sm p-3">
-
-            <h6 class="text-muted mb-3">
-                ADMIN MENU
-            </h6>
-
-            <ul class="nav flex-column gap-2">
-
-                <li class="nav-item">
-                    <a href="dashboard.php" class="nav-link">
-                        Dashboard
-                    </a>
-                </li>
-
-                <li class="nav-item">
-                    <a href="books.php"
-                       class="nav-link active fw-bold">
-                        Book Management
-                    </a>
-                </li>
-
-                <li class="nav-item">
-                    <a href="students.php" class="nav-link">
-                        Student Management
-                    </a>
-                </li>
-
-                <li class="nav-item">
-                    <a href="borrowing.php" class="nav-link">
-                        Borrowing Records
-                    </a>
-                </li>
-
-                <li class="nav-item">
-                    <a href="returns.php" class="nav-link">
-                        Returns
-                    </a>
-                </li>
-
-                <li class="nav-item">
-                    <a href="overdue.php" class="nav-link">
-                        Overdue Books
-                    </a>
-                </li>
-
-                <li class="nav-item">
-                    <a href="reports.php" class="nav-link">
-                        Library Reports
-                    </a>
-                </li>
-
-                <li class="nav-item mt-3">
-                    <a href="../logout.php"
-                       class="nav-link text-danger">
-                        Logout
-                    </a>
-                </li>
-
-            </ul>
-
-        </aside>
-
         <!-- Main Content -->
-        <main class="col-md-10 p-4">
+        <main class="col-12 p-4">
 
             <div class="d-flex justify-content-between
                         align-items-center flex-wrap gap-3 mb-4">
@@ -202,10 +140,13 @@ function e($value) {
                     </p>
                 </div>
 
-                <a href="add_book.php"
-                   class="btn btn-primary">
-                    + Add New Book
-                </a>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-outline-primary" href="bulk_import.php?type=books">Bulk Import</a>
+                    <a href="add_book.php"
+                       class="btn btn-primary">
+                        + Add New Book
+                    </a>
+                </div>
 
             </div>
 
@@ -214,58 +155,29 @@ function e($value) {
 
                 <div class="card-body">
 
-                    <form method="GET"
-                          class="row g-3">
+                    <form method="get" action="books.php" id="book-filters" class="row g-3 align-items-end mb-3">
+                <div class="col-12 col-md">
+                    <label class="form-label" for="book-search">Search books</label>
+                    <input type="search" class="form-control" id="book-search" name="search" maxlength="255"
+                           placeholder="Book title, author, or ISBN" value="<?= e($search) ?>">
+                </div>
+                <div class="col-12 col-sm-auto">
+                    <label class="form-label" for="book-category">Category</label>
+                    <select class="form-select" id="book-category" name="category">
+                        <option value="">All categories</option>
+                        <?php foreach ($categories as $category): ?>
+                            <option value="<?= (int) $category['category_id'] ?>"
+                                    <?= $categoryFilter === (string) $category['category_id'] ? 'selected' : '' ?>>
+                                <?= e($category['category_name']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </form>
+            <p id="book-filter-message" class="text-muted mb-3" role="status">
+                <?= count($books) ?> matching <?= count($books) === 1 ? 'book' : 'books' ?>
+            </p>
 
-                        <div class="col-md-6">
-
-                            <input
-                                type="text"
-                                name="search"
-                                class="form-control"
-                                placeholder="Search title, author, or ISBN..."
-                                value="<?= e($search) ?>"
-                            >
-
-                        </div>
-
-                        <div class="col-md-4">
-
-                            <select name="category_id"
-                                    class="form-select">
-
-                                <option value="">
-                                    All Categories
-                                </option>
-
-                                <?php foreach ($categories as $category): ?>
-
-                                    <option
-                                        value="<?= e($category['category_id']) ?>"
-                                        <?= (string)$categoryFilter ===
-                                            (string)$category['category_id']
-                                            ? 'selected' : '' ?>>
-
-                                        <?= e($category['category_name']) ?>
-
-                                    </option>
-
-                                <?php endforeach; ?>
-
-                            </select>
-
-                        </div>
-
-                        <div class="col-md-2">
-
-                            <button type="submit"
-                                    class="btn btn-primary w-100">
-                                Search
-                            </button>
-
-                        </div>
-
-                    </form>
 
                 </div>
 
@@ -283,8 +195,11 @@ function e($value) {
                 </div>
 
                 <div class="card-body">
+                    <?php if ($notice !== ''): ?>
+                        <div class="alert alert-success" role="status"><?= e($notice) ?></div>
+                    <?php endif; ?>
 
-                    <div class="table-responsive">
+                    <div class="table-responsive" id="book-results" tabindex="0" role="region" aria-label="Registered books" aria-busy="false">
 
                         <table class="table table-hover align-middle">
 
@@ -297,71 +212,19 @@ function e($value) {
                                     <th>Category</th>
                                     <th>Total Copies</th>
                                     <th>Available</th>
+                                    <th>Actions</th>
                                 </tr>
 
                             </thead>
 
-                            <tbody>
-
-                                <?php if (count($books) > 0): ?>
-
-                                    <?php foreach ($books as $book): ?>
-
-                                        <tr>
-
-                                            <td>
-                                                <?= e($book['isbn']) ?>
-                                            </td>
-
-                                            <td class="fw-semibold">
-                                                <?= e($book['title']) ?>
-                                            </td>
-
-                                            <td>
-                                                <?= e($book['author']) ?>
-                                            </td>
-
-                                            <td>
-                                                <?= e($book['category_name'] ?? 'Uncategorized') ?>
-                                            </td>
-
-                                            <td>
-                                                <?= (int)$book['total_copies'] ?>
-                                            </td>
-
-                                            <td>
-                                                <span class="badge bg-success">
-                                                    <?= (int)$book['available_copies'] ?>
-                                                </span>
-                                            </td>
-
-                                        </tr>
-
-                                    <?php endforeach; ?>
-
-                                <?php else: ?>
-
-                                    <tr>
-                                        <td colspan="6"
-                                            class="text-center text-muted py-5">
-
-                                            No books found.
-
-                                        </td>
-                                    </tr>
-
-                                <?php endif; ?>
-
+                            <tbody id="book-rows">
+                                <?php require __DIR__ . '/../includes/book_rows.php'; ?>
                             </tbody>
 
                         </table>
 
                     </div>
 
-                    <div class="text-muted small">
-                        Total book titles found:
-                        <?= count($books) ?>
-                    </div>
 
                 </div>
 
@@ -373,5 +236,21 @@ function e($value) {
 
 </div>
 
+<script src="../assets/library-live-filter.js"></script>
+<script>
+const bookRows = document.getElementById("book-rows");
+bindLibraryLiveFilter({
+    form: document.getElementById("book-filters"),
+    search: document.getElementById("book-search"),
+    filter: document.getElementById("book-category"),
+    rows: bookRows,
+    results: document.getElementById("book-results"),
+    message: document.getElementById("book-filter-message"),
+    countRows: () => {
+        const count = bookRows.querySelectorAll("[data-book-result]").length;
+        return count + (count === 1 ? " matching book" : " matching books");
+    },
+});
+</script>
 </body>
 </html>

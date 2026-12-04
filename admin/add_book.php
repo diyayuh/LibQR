@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../includes/auth_check.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/csrf.php';
+require_once __DIR__ . '/../includes/book_creation.php';
 
 if ($_SESSION['role'] !== 'Admin') {
     header('Location: /vsuQrLib/auth/login.php');
@@ -78,59 +79,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        // Process cover image
         $coverPath = null;
-
-        if ($error === '' &&
-            isset($_FILES['cover_image']) &&
-            $_FILES['cover_image']['error'] !== UPLOAD_ERR_NO_FILE
-        ) {
-
-            $file = $_FILES['cover_image'];
-
-            if ($file['error'] !== UPLOAD_ERR_OK) {
-                $error = 'Image upload failed.';
-            } elseif ($file['size'] > 2 * 1024 * 1024) {
-                $error = 'Image must not exceed 2MB.';
-            } else {
-
-                $allowedTypes = [
-                    'image/jpeg' => 'jpg',
-                    'image/png' => 'png',
-                    'image/webp' => 'webp'
-                ];
-                $finfo = new finfo(FILEINFO_MIME_TYPE);
-                $mime = $finfo->file($file['tmp_name']);
-
-                $imageInfo = @getimagesize($file['tmp_name']);
-
-                if (
-                    !isset($allowedTypes[$mime]) ||
-                    $imageInfo === false ||
-                    $imageInfo['mime'] !== $mime
-                ) {
-                    $error = 'Invalid image. Only genuine JPG, PNG, and WEBP files are allowed.';
-                } else {
-
-                    $uploadDir = __DIR__ .
-                        '/../uploads/book_covers/';
-
-                    if (!is_dir($uploadDir)) {
-                        mkdir($uploadDir, 0755, true);
-                    }
-
-                    $fileName = bin2hex(random_bytes(16))
-                        . '.' . $allowedTypes[$mime];
-
-                    if (move_uploaded_file(
-                        $file['tmp_name'],
-                        $uploadDir . $fileName
-                    )) {
-                        $coverPath = 'uploads/book_covers/' . $fileName;
-                    } else {
-                        $error = 'Unable to save the cover image.';
-                    }
-                }
+        if ($error === '') {
+            try {
+                $coverPath = saveBookCover($_FILES['cover_image'] ?? []);
+            } catch (DomainException $exception) {
+                $error = $exception->getMessage();
+            } catch (Throwable $exception) {
+                error_log('Book cover upload failed (code ' . $exception->getCode() . ').');
+                $error = 'Unable to save the cover image.';
             }
         }
 
@@ -139,37 +96,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             try {
 
-                $stmt = $pdo->prepare(
-                    "INSERT INTO books
-                    (isbn, title, author, publisher,
-                     publication_year, category_id,
-                     description, cover_image)
-                    VALUES
-                    (:isbn, :title, :author, :publisher,
-                     :year, :category, :description, :cover)"
-                );
-
-                $stmt->execute([
-                    'isbn' => $isbn,
-                    'title' => $title,
-                    'author' => $author,
-                    'publisher' => $publisher ?: null,
-                    'year' => $year !== '' ? $year : null,
-                    'category' => $category,
-                    'description' => $description ?: null,
-                    'cover' => $coverPath
-                ]);
+                createBook($pdo, $isbn, $title, $author, $publisher ?: null,
+                    $year !== "" ? $year : null, (int) $category, $description ?: null, $coverPath);
 
                 header('Location: books.php?added=1');
                 exit;
 
             } catch (PDOException $e) {
 
-                if ($coverPath &&
-                    file_exists(__DIR__ . '/../' . $coverPath)
-                ) {
-                    unlink(__DIR__ . '/../' . $coverPath);
-                }
+                removeUnusedBookCover($pdo, $coverPath);
 
                 $error = 'Unable to save the book. Please check your database structure.';
             }
@@ -201,20 +136,12 @@ function e($value) {
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
+    <link rel="stylesheet" href="../assets/library-theme.css">
 </head>
 
-<body class="bg-light">
+<body class="library-theme library-shell">
 
-<nav class="navbar navbar-dark bg-primary px-4">
-    <a href="dashboard.php"
-       class="navbar-brand fw-bold text-white text-decoration-none">
-        VSU QRLibrary
-    </a>
-
-    <span class="text-white">
-        Admin: <?= e($_SESSION['username']) ?>
-    </span>
-</nav>
+<?php require __DIR__ . '/../includes/library_navigation.php'; ?>
 
 <div class="container py-4">
 

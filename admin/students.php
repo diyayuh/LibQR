@@ -15,6 +15,8 @@ $success = '';
 
 if (isset($_GET['added'])) {
     $success = 'Student registered successfully!';
+} elseif (isset($_GET['deleted'])) {
+    $success = 'Student deleted successfully.';
 } elseif (isset($_GET['updated'])) {
     $success = 'Student information updated successfully!';
 }
@@ -65,18 +67,21 @@ $students = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Student Management | LibQR</title>
+    <title>Student Management | VSU QRLibrary</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
+    <link rel="stylesheet" href="../assets/library-theme.css">
 </head>
 
-<body class="bg-light">
+<body class="library-theme library-shell">
+
+<?php require __DIR__ . '/../includes/library_navigation.php'; ?>
 
 <div class="container py-5">
 
     <!-- Page Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
 
         <div>
             <h2>Student Management</h2>
@@ -101,9 +106,12 @@ $students = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
                 <h5 class="mb-0">Registered Students</h5>
 
-                <a href="add_student.php" class="btn btn-primary">
-                    + Add Student
-                </a>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-outline-primary" href="bulk_import.php?type=students">Bulk Import</a>
+                    <a href="add_student.php" class="btn btn-primary">
+                        + Add Student
+                    </a>
+                </div>
 
             </div>
 
@@ -146,88 +154,110 @@ $students = $stmt->fetchAll(PDO::FETCH_ASSOC);
             </form>
 
             <!-- Students Table -->
-            <div class="table-responsive">
+            <div class="student-records">
 
-                <table class="table table-bordered table-hover align-middle">
+                <table class="table table-bordered table-hover align-middle student-records-table" role="table" aria-label="Registered students">
 
-                    <thead class="table-light">
+                    <thead class="table-light" role="rowgroup">
 
-                        <tr>
-                            <th>Student ID</th>
-                            <th>Full Name</th>
-                            <th>Email</th>
-                            <th>Course</th>
-                            <th>Year Level</th>
-                            <th>Username</th>
-                            <th>Account Status</th>
-                            <th>Actions</th>
+                        <tr role="row">
+                            <th scope="col" role="columnheader">Student ID</th>
+                            <th scope="col" role="columnheader">Full Name</th>
+                            <th scope="col" role="columnheader">Email</th>
+                            <th scope="col" role="columnheader">Course</th>
+                            <th scope="col" role="columnheader">Year Level</th>
+                            <th scope="col" role="columnheader">Username</th>
+                            <th scope="col" role="columnheader">Account Status</th>
+                            <th scope="col" role="columnheader">Actions</th>
                         </tr>
 
                     </thead>
 
-                    <tbody>
+                    <tbody role="rowgroup">
 
                         <?php if (count($students) > 0): ?>
 
                             <?php foreach ($students as $student): ?>
 
-                                <tr>
+                                <tr role="row">
 
-                                    <td>
-                                        <?= htmlspecialchars($student['school_id'], ENT_QUOTES, 'UTF-8') ?>
+                                    <td role="cell">
+                                        <span class="student-records-label" aria-hidden="true">Student ID</span>
+                                        <div class="student-records-value">
+                                            <?= htmlspecialchars($student['school_id'], ENT_QUOTES, 'UTF-8') ?>
+                                        </div>
                                     </td>
 
-                                    <td>
-                                        <?= htmlspecialchars(
-                                            $student['first_name'] . ' ' . $student['last_name'],
-                                            ENT_QUOTES,
-                                            'UTF-8'
-                                        ) ?>
+                                    <td role="cell">
+                                        <span class="student-records-label" aria-hidden="true">Full Name</span>
+                                        <div class="student-records-value">
+                                            <?= htmlspecialchars(
+                                                $student['first_name'] . ' ' . $student['last_name'],
+                                                ENT_QUOTES,
+                                                'UTF-8'
+                                            ) ?>
+                                        </div>
                                     </td>
 
-                                    <td>
-                                        <?= htmlspecialchars($student['email'] ?? '', ENT_QUOTES, 'UTF-8') ?>
+                                    <td role="cell">
+                                        <span class="student-records-label" aria-hidden="true">Email</span>
+                                        <div class="student-records-value">
+                                            <?= htmlspecialchars($student['email'] ?? '', ENT_QUOTES, 'UTF-8') ?>
+                                        </div>
                                     </td>
 
-                                    <td>
-                                        <?= htmlspecialchars($student['course'], ENT_QUOTES, 'UTF-8') ?>
+                                    <td role="cell">
+                                        <span class="student-records-label" aria-hidden="true">Course</span>
+                                        <div class="student-records-value">
+                                            <?= htmlspecialchars($student['course'] ?? '', ENT_QUOTES, 'UTF-8') ?>
+                                        </div>
                                     </td>
 
-                                    <td>
-                                        <?= htmlspecialchars($student['year_level'], ENT_QUOTES, 'UTF-8') ?>
+                                    <td role="cell">
+                                        <span class="student-records-label" aria-hidden="true">Year Level</span>
+                                        <div class="student-records-value">
+                                            <?= htmlspecialchars($student['year_level'] ?? '', ENT_QUOTES, 'UTF-8') ?>
+                                        </div>
                                     </td>
 
-                                    <td>
-                                        <?= htmlspecialchars($student['username'], ENT_QUOTES, 'UTF-8') ?>
+                                    <td role="cell">
+                                        <span class="student-records-label" aria-hidden="true">Username</span>
+                                        <div class="student-records-value">
+                                            <?= htmlspecialchars($student['username'], ENT_QUOTES, 'UTF-8') ?>
+                                        </div>
                                     </td>
 
-                                    <td>
+                                    <td role="cell">
+                                        <span class="student-records-label" aria-hidden="true">Account Status</span>
+                                        <div class="student-records-value">
 
-                                        <?php if ((int) $student['is_active'] === 1): ?>
+                                            <?php if ((int) $student['is_active'] === 1): ?>
 
-                                            <span class="badge bg-success">
-                                                Active
-                                            </span>
+                                                <span class="badge bg-success">
+                                                    Active
+                                                </span>
 
-                                        <?php else: ?>
+                                            <?php else: ?>
 
-                                            <span class="badge bg-danger">
-                                                Inactive
-                                            </span>
+                                                <span class="badge bg-danger">
+                                                    Inactive
+                                                </span>
 
-                                        <?php endif; ?>
+                                            <?php endif; ?>
 
+                                        </div>
                                     </td>
 
-                                    <td>
-
-                                        <a
-                                            href="edit_student.php?id=<?= (int) $student['student_id'] ?>"
-                                            class="btn btn-sm btn-warning"
-                                        >
-                                            Edit
-                                        </a>
-
+                                    <td role="cell">
+                                        <span class="student-records-label" aria-hidden="true">Actions</span>
+                                        <div class="student-records-value">
+                                            <div class="d-flex flex-wrap gap-2">
+                                                <a href="edit_student.php?id=<?= (int) $student['student_id'] ?>"
+                                                   class="btn btn-sm btn-outline-primary">Edit</a>
+                                                <a href="delete_student.php?id=<?= (int) $student['student_id'] ?>"
+                                                   class="btn btn-sm btn-outline-danger">Delete</a>
+                                            </div>
+                                        </div>
                                     </td>
 
                                 </tr>
@@ -236,8 +266,8 @@ $students = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
                         <?php else: ?>
 
-                            <tr>
-                                <td colspan="8" class="text-center text-muted py-4">
+                            <tr role="row">
+                                <td role="cell" colspan="8" class="text-center text-muted py-4">
                                     No student records found.
                                 </td>
                             </tr>

@@ -1,135 +1,106 @@
 <?php
 require_once __DIR__ . '/../includes/auth_check.php';
-require_once __DIR__ . '/../config/database.php';
+requireRole('Admin');
 require_once __DIR__ . '/../includes/csrf.php';
+require_once __DIR__ . '/../includes/book_creation.php';
+require_once __DIR__ . '/../includes/functions.php';
+require_once __DIR__ . '/../includes/book_copy_query.php';
 
-if ($_SESSION['role'] !== 'Admin') {
-    header('Location: /vsuQrLib/auth/login.php');
+$method = $_SERVER['REQUEST_METHOD'];
+$view = $_GET['view'] ?? '';
+if (!in_array($view, ['', 'rows', 'print'], true)) {
+    http_response_code(404);
     exit;
 }
-
-$message = '';
-$error = '';
-
-function e($value) {
-    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+if (!in_array($method, ['GET', 'POST'], true) || ($view === 'print' && $method !== 'POST')
+    || ($view === 'rows' && $method !== 'GET')) {
+    header('Allow: ' . match ($view) {'print' => 'POST', 'rows' => 'GET', default => 'GET, POST'});
+    http_response_code(405);
+    exit;
 }
+if ($method === 'POST' && !verifyCSRFToken($_POST['csrf_token'] ?? '')) {
+    http_response_code(403);
+    exit('Invalid security token. Refresh the page and try again.');
+}
+require_once __DIR__ . '/../config/database.php';
 
-// Fetch books for dropdown
-$bookStmt = $pdo->query(
-    "SELECT book_id, title, author
-     FROM books
-     ORDER BY title ASC"
-);
-$books = $bookStmt->fetchAll(PDO::FETCH_ASSOC);
+$statuses = ['Available', 'Borrowed'];
+$printStatuses = ['Available', 'Borrowed'];
+if ($view === 'print') {
+    $printRecords = [];
+    $missingRecords = 0;
+    $printError = '';
+    try {
+        [$printRecords, $missingRecords] = bookCopyPrintRecords($pdo, $_POST, $printStatuses);
+    } catch (InvalidArgumentException $exception) {
+        http_response_code(422);
+        $printError = $exception->getMessage();
+    } catch (PDOException $exception) {
+        http_response_code(500);
+        error_log('Book QR preview failed (code ' . $exception->getCode() . ').');
+        $printError = 'Unable to load these QR labels. Please try again.';
+    }
+    require __DIR__ . '/../includes/book_copy_print.php';
+    exit;
+}
+$search = is_string($_GET['search'] ?? null) ? trim($_GET['search']) : '';
+if (!preg_match('//u', $search) || preg_match_all('/./us', $search) > 255) {
+    $search = '';
+}
+$status = in_array($_GET['status'] ?? '', $statuses, true) ? $_GET['status'] : '';
+$filters = array_filter(['search' => $search, 'status' => $status], static fn($value) => $value !== '');
+$listUrl = 'book_copies.php' . ($filters ? '?' . http_build_query($filters) : '');
+if ($view === 'rows') {
+    $copies = findBookCopies($pdo, $search, $status);
+    header('Content-Type: text/html; charset=UTF-8');
+    require __DIR__ . '/../includes/book_copy_rows.php';
+    exit;
+}
+$error = '';
+$added = (int) ($_SESSION['book_copies_added'] ?? 0);
+unset($_SESSION['book_copies_added']);
 
-// Add physical book copies
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+$books = $pdo->query('SELECT book_id, title, author FROM books ORDER BY title, author')->fetchAll(PDO::FETCH_ASSOC);
+$selectedBook = filter_var($_POST['book_id'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$quantityInput = is_string($_POST['quantity'] ?? null) ? $_POST['quantity'] : '1';
 
-    if (!verifyCSRFToken($_POST['csrf_token'] ?? '')) {
-        $error = 'Invalid request. Please try again.';
-
+if ($method === 'POST') {
+    $quantity = filter_var($_POST['quantity'] ?? '', FILTER_VALIDATE_INT,
+        ['options' => ['min_range' => 1, 'max_range' => 100]]);
+    if (!$quantity) {
+        $error = 'Enter a whole number from 1 to 100.';
+    } elseif (!$selectedBook || !in_array($selectedBook, array_map('intval', array_column($books, 'book_id')), true)) {
+        $error = 'Select an existing book.';
     } else {
-        $bookId = filter_input(INPUT_POST, 'book_id', FILTER_VALIDATE_INT);
-        $quantity = filter_input(INPUT_POST, 'quantity', FILTER_VALIDATE_INT);
-
-        if (!$bookId || !$quantity || $quantity < 1 || $quantity > 100) {
-            $error = 'Please select a valid book and enter a quantity from 1 to 100.';
-
-        } else {
-            $checkBook = $pdo->prepare(
-                "SELECT book_id FROM books WHERE book_id = ?"
-            );
-            $checkBook->execute([$bookId]);
-
-            if (!$checkBook->fetch()) {
-                $error = 'Selected book does not exist.';
-
-            } else {
-                try {
-                    $pdo->beginTransaction();
-
-                    $prefix = 'BK-' . str_pad($bookId, 4, '0', STR_PAD_LEFT);
-
-                    $lastStmt = $pdo->prepare(
-                        "SELECT accession_number
-                         FROM book_copies
-                         WHERE accession_number LIKE ?
-                         ORDER BY copy_id DESC
-                         LIMIT 1"
-                    );
-
-                    $lastStmt->execute([$prefix . '-%']);
-                    $lastAccession = $lastStmt->fetchColumn();
-
-                    $nextNumber = 1;
-
-                    if ($lastAccession) {
-                        $parts = explode('-', $lastAccession);
-                        $nextNumber = ((int) end($parts)) + 1;
-                    }
-
-                    $insert = $pdo->prepare(
-                        "INSERT INTO book_copies
-                         (book_id, accession_number, qr_code, status)
-                         VALUES (?, ?, ?, 'Available')"
-                    );
-
-                    for ($i = 0; $i < $quantity; $i++) {
-
-                        $accession = $prefix . '-' .
-                            str_pad($nextNumber + $i, 4, '0', STR_PAD_LEFT);
-
-                        // Generate a unique QR identifier
-                        $qrCode = bin2hex(random_bytes(16));
-
-                        $insert->execute([
-                            $bookId,
-                            $accession,
-                            $qrCode
-                        ]);
-                    }
-
-                    $pdo->commit();
-
-                    header('Location: book_copies.php?added=' . $quantity);
-                    exit;
-
-                } catch (Throwable $e) {
-
-                    if ($pdo->inTransaction()) {
-                        $pdo->rollBack();
-                    }
-
-                    $error = 'Unable to add copies. Please try again.';
-                }
+        $createdFiles = [];
+        try {
+            require_once __DIR__ . '/../includes/book_qr.php';
+            $pdo->beginTransaction();
+            createBookCopiesWithQr($pdo, $selectedBook, $quantity, __DIR__ . '/../uploads/qr_codes', $createdFiles);
+            $pdo->commit();
+            $_SESSION['book_copies_added'] = $quantity;
+            header('Location: ' . $listUrl, true, 303);
+            exit;
+        } catch (Throwable $exception) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
             }
+            if ($createdFiles) {
+                removeUncommittedBookQrs($createdFiles);
+            }
+            error_log('Add book copies failed (code ' . $exception->getCode() . ').');
+            $error = 'Unable to save the copies and their QR images. Please try again.';
         }
     }
 }
 
-// Success message
-if (isset($_GET['added'])) {
-    $message = (int) $_GET['added'] .
-        ' book copy/copies added successfully!';
+$copies = findBookCopies($pdo, $search, $status);
+
+function e($value): string
+{
+    return escape($value);
 }
-
-// Fetch all physical copies
-$copyStmt = $pdo->query(
-    "SELECT
-        bc.copy_id,
-        bc.accession_number,
-        bc.qr_code,
-        bc.status,
-        b.title
-     FROM book_copies bc
-     INNER JOIN books b ON bc.book_id = b.book_id
-     ORDER BY bc.copy_id DESC"
-);
-
-$copies = $copyStmt->fetchAll(PDO::FETCH_ASSOC);
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -137,7 +108,7 @@ $copies = $copyStmt->fetchAll(PDO::FETCH_ASSOC);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Book Copies | LibQR</title>
+    <title>Book Copies | VSU QRLibrary</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
@@ -167,13 +138,16 @@ $copies = $copyStmt->fetchAll(PDO::FETCH_ASSOC);
             text-align: center;
         }
     </style>
+    <link rel="stylesheet" href="../assets/library-theme.css">
 </head>
 
-<body class="bg-light">
+<body class="library-theme library-shell">
+
+<?php require __DIR__ . '/../includes/library_navigation.php'; ?>
 
 <div class="container py-5">
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
         <div>
             <h2>Book Copies Management</h2>
             <p class="text-muted mb-0">
@@ -181,98 +155,16 @@ $copies = $copyStmt->fetchAll(PDO::FETCH_ASSOC);
             </p>
         </div>
 
-        <a href="dashboard.php" class="btn btn-outline-secondary">
-            Back to Dashboard
-        </a>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#add-physical-copies">
+            + Add Physical Copies
+        </button>
     </div>
 
-    <?php if ($message): ?>
-        <div class="alert alert-success">
-            <?= e($message) ?>
+    <?php if ($added > 0): ?>
+        <div class="alert alert-success" role="status">
+            <?= $added ?> physical <?= $added === 1 ? 'copy' : 'copies' ?> added successfully.
         </div>
     <?php endif; ?>
-
-    <?php if ($error): ?>
-        <div class="alert alert-danger">
-            <?= e($error) ?>
-        </div>
-    <?php endif; ?>
-
-
-    <!-- ADD PHYSICAL BOOK COPIES -->
-
-    <div class="card shadow-sm mb-4">
-
-        <div class="card-header bg-white">
-            <h5 class="mb-0">Add Physical Book Copies</h5>
-        </div>
-
-        <div class="card-body">
-
-            <?php if (count($books) > 0): ?>
-
-                <form method="POST">
-
-                    <input type="hidden"
-                           name="csrf_token"
-                           value="<?= e(generateCSRFToken()) ?>">
-
-                    <div class="mb-3">
-
-                        <label class="form-label">Select Book</label>
-
-                        <select name="book_id" class="form-select" required>
-
-                            <option value="">Choose a book</option>
-
-                            <?php foreach ($books as $book): ?>
-
-                                <option value="<?= (int) $book['book_id'] ?>">
-                                    <?= e($book['title']) ?>
-                                    — <?= e($book['author']) ?>
-                                </option>
-
-                            <?php endforeach; ?>
-
-                        </select>
-
-                    </div>
-
-                    <div class="mb-3">
-
-                        <label class="form-label">Number of Copies</label>
-
-                        <input type="number"
-                               name="quantity"
-                               class="form-control"
-                               min="1"
-                               max="100"
-                               value="1"
-                               required>
-
-                        <small class="text-muted">
-                            You can add up to 100 copies at a time.
-                        </small>
-
-                    </div>
-
-                    <button type="submit" class="btn btn-primary">
-                        Add Copies
-                    </button>
-
-                </form>
-
-            <?php else: ?>
-
-                <div class="alert alert-warning mb-0">
-                    No books found. Add a book first before registering physical copies.
-                </div>
-
-            <?php endif; ?>
-
-        </div>
-    </div>
-
 
     <!-- REGISTERED BOOK COPIES -->
 
@@ -284,139 +176,57 @@ $copies = $copyStmt->fetchAll(PDO::FETCH_ASSOC);
 
         <div class="card-body">
 
-            <div class="table-responsive">
+            <form method="get" action="book_copies.php" id="copy-filters" class="row g-3 align-items-end mb-3">
+                <div class="col-12 col-md">
+                    <label class="form-label" for="copy-search">Search book copies</label>
+                    <input type="search" class="form-control" name="search" id="copy-search" maxlength="255"
+                           placeholder="Book title, copy ID, accession, ISBN, or QR identifier" value="<?= e($search) ?>">
+                </div>
+                <div class="col-12 col-sm-auto">
+                    <label class="form-label" for="copy-status">Status</label>
+                    <select class="form-select" name="status" id="copy-status">
+                        <option value="">All</option>
+                        <?php foreach ($statuses as $option): ?>
+                            <option value="<?= e($option) ?>" <?= $status === $option ? 'selected' : '' ?>><?= e($option) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </form>
+
+            <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+                <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#print-copy-options">
+                    Print QR Codes
+                </button>
+                <span id="copy-selected-count" class="text-muted" role="status">0 selected</span>
+                <span id="copy-filter-message" class="text-muted" role="status"><?= count($copies) ?> matching <?= count($copies) === 1 ? 'copy' : 'copies' ?></span>
+            </div>
+
+            <div class="table-responsive" tabindex="0" role="region" aria-label="Registered book copies" id="copy-results" aria-busy="false">
 
                 <table class="table table-bordered table-hover align-middle">
 
                     <thead class="table-light">
 
                         <tr>
-                            <th>Copy ID</th>
-                            <th>Book Title</th>
-                            <th>Accession Number</th>
-                            <th>QR Code</th>
-                            <th>QR Identifier</th>
-                            <th>Status</th>
-                            <th>Action</th>
+                            <th scope="col">
+                                <label class="d-flex align-items-center gap-2 small">
+                                    <input type="checkbox" class="form-check-input mt-0" id="select-filtered-copies">
+                                    <span>Select all matches</span>
+                                </label>
+                            </th>
+                            <th scope="col">Copy ID</th>
+                            <th scope="col">Book Title</th>
+                            <th scope="col">Accession Number</th>
+                            <th scope="col">QR Code</th>
+                            <th scope="col">QR Identifier</th>
+                            <th scope="col">Status</th>
+
                         </tr>
 
                     </thead>
 
-                    <tbody>
-
-                        <?php if (count($copies) > 0): ?>
-
-                            <?php foreach ($copies as $copy): ?>
-
-                                <?php
-                                    $qrFile = 'copy_' . (int) $copy['copy_id'] . '.png';
-
-                                    $qrPath = __DIR__ . '/../uploads/qr_codes/' . $qrFile;
-
-                                    $qrImage = '../uploads/qr_codes/' . $qrFile;
-
-                                    $qrExists = file_exists($qrPath);
-                                ?>
-
-                                <tr>
-
-                                    <td>
-                                        <?= (int) $copy['copy_id'] ?>
-                                    </td>
-
-                                    <td>
-                                        <?= e($copy['title']) ?>
-                                    </td>
-
-                                    <td>
-                                        <?= e($copy['accession_number']) ?>
-                                    </td>
-
-                                    <td>
-
-                                        <?php if ($qrExists): ?>
-
-                                            <img src="<?= e($qrImage) ?>"
-                                                 class="qr-image"
-                                                 alt="QR Code">
-
-                                        <?php else: ?>
-
-                                            <div class="qr-missing">
-                                                QR not generated
-                                            </div>
-
-                                        <?php endif; ?>
-
-                                    </td>
-
-                                    <td>
-                                        <small>
-                                            <?= e($copy['qr_code']) ?>
-                                        </small>
-                                    </td>
-
-                                    <td>
-
-                                        <?php if ($copy['status'] === 'Available'): ?>
-
-                                            <span class="badge bg-success">
-                                                Available
-                                            </span>
-
-                                        <?php else: ?>
-
-                                            <span class="badge bg-warning text-dark">
-                                                <?= e($copy['status']) ?>
-                                            </span>
-
-                                        <?php endif; ?>
-
-                                    </td>
-
-                                    <td>
-
-                                        <?php if ($qrExists): ?>
-
-                                            <button type="button"
-                                                    class="btn btn-sm btn-primary"
-                                                    onclick='printQR(
-                                                        <?= json_encode($qrImage) ?>,
-                                                        <?= json_encode($copy['title']) ?>,
-                                                        <?= json_encode($copy['accession_number']) ?>
-                                                    )'>
-
-                                                Print QR
-
-                                            </button>
-
-                                        <?php else: ?>
-
-                                            <span class="text-muted small">
-                                                Not available
-                                            </span>
-
-                                        <?php endif; ?>
-
-                                    </td>
-
-                                </tr>
-
-                            <?php endforeach; ?>
-
-                        <?php else: ?>
-
-                            <tr>
-                                <td colspan="7"
-                                    class="text-center text-muted">
-
-                                    No physical copies registered yet.
-
-                                </td>
-                            </tr>
-
-                        <?php endif; ?>
-
+                    <tbody id="copy-rows">
+                        <?php require __DIR__ . '/../includes/book_copy_rows.php'; ?>
                     </tbody>
 
                 </table>
@@ -429,111 +239,114 @@ $copies = $copyStmt->fetchAll(PDO::FETCH_ASSOC);
 </div>
 
 
-<script>
-function printQR(image, title, accession) {
-
-    const printWindow = window.open('', '_blank', 'width=500,height=600');
-
-    if (!printWindow) {
-        alert('Please allow pop-ups to print QR codes.');
-        return;
-    }
-
-    const safeTitle = String(title)
-        .replace(/[&<>"']/g, char => ({
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            '"': '&quot;',
-            "'": '&#039;'
-        })[char]);
-
-    const safeAccession = String(accession)
-        .replace(/[&<>"']/g, char => ({
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            '"': '&quot;',
-            "'": '&#039;'
-        })[char]);
-
-    printWindow.document.write(`
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <title>LibQR - QR Label</title>
-
-            <style>
-                body {
-                    font-family: Arial, sans-serif;
-                    text-align: center;
-                    padding: 30px;
-                }
-
-                .label {
-                    width: 280px;
-                    margin: auto;
-                    padding: 20px;
-                    border: 1px solid #ccc;
-                }
-
-                img {
-                    width: 180px;
-                    height: 180px;
-                    object-fit: contain;
-                }
-
-                h3 {
-                    font-size: 16px;
-                    margin: 10px 0;
-                }
-
-                p {
-                    font-size: 13px;
-                    margin: 5px 0;
-                }
-
-                @media print {
-                    body {
-                        padding: 0;
-                    }
-
-                    .label {
-                        border: 1px solid #000;
-                    }
-                }
-            </style>
-        </head>
-
-        <body>
-
-            <div class="label">
-
-                <h3>LibQR Library</h3>
-
-                <img src="${image}" alt="Book QR Code">
-
-                <h3>${safeTitle}</h3>
-
-                <p><strong>Accession Number:</strong></p>
-
-                <p>${safeAccession}</p>
-
+<div class="modal fade" id="add-physical-copies" data-open-on-load="<?= $error !== '' ? 'true' : 'false' ?>" tabindex="-1" aria-labelledby="add-physical-copies-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <form class="modal-content" method="post" action="<?= e($listUrl) ?>">
+            <input type="hidden" name="csrf_token" value="<?= e(generateCSRFToken()) ?>">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="add-physical-copies-title">Add Physical Book Copies</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">
+                    <svg class="library-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#x"></use></svg>
+                </button>
             </div>
+            <div class="modal-body">
+                <?php if ($error !== ''): ?>
+                    <div class="alert alert-danger" role="alert"><?= e($error) ?></div>
+                <?php endif; ?>
+                <?php if (!$books): ?>
+                    <div class="alert alert-warning">Add a book before registering physical copies.</div>
+                <?php endif; ?>
+                <div class="mb-3">
+                    <label class="form-label" for="copy-book">Select Book</label>
+                    <select class="form-select" name="book_id" id="copy-book" required <?= !$books ? 'disabled' : '' ?>>
+                        <option value="">Choose a book</option>
+                        <?php foreach ($books as $book): ?>
+                            <option value="<?= (int) $book['book_id'] ?>" <?= $selectedBook === (int) $book['book_id'] ? 'selected' : '' ?>>
+                                <?= e($book['title'] . ' ? ' . $book['author']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="copy-quantity">Number of Copies</label>
+                    <input class="form-control" type="number" name="quantity" id="copy-quantity" min="1" max="100"
+                           step="1" value="<?= e($quantityInput) ?>" required aria-describedby="copy-quantity-help"
+                           <?= !$books ? 'disabled' : '' ?>>
+                    <div class="form-text" id="copy-quantity-help">Add 1?100 copies at a time.</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary" <?= !$books ? 'disabled' : '' ?>>Add Copies</button>
+            </div>
+        </form>
+    </div>
+</div>
 
-            <script>
-                window.onload = function() {
-                    window.print();
-                };
-            <\/script>
+<div class="modal fade" id="print-copy-options" tabindex="-1" aria-labelledby="print-copy-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <form class="modal-content" id="print-copy-form" method="post" action="book_copies.php?view=print"
+              target="_blank" rel="noopener">
+            <input type="hidden" name="csrf_token" value="<?= e(generateCSRFToken()) ?>">
+            <input type="hidden" name="selected_ids" id="selected-copy-ids" value="[]">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="print-copy-title">Print QR Codes</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">
+                    <svg class="library-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#x"></use></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <fieldset>
+                    <legend class="fs-6">Choose which copies to print</legend>
+                    <label class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="scope" value="selected" checked>
+                        <span class="form-check-label">Print Selected Copies</span>
+                    </label>
+                    <label class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="scope" value="all">
+                        <span class="form-check-label">Print All Registered Copies</span>
+                    </label>
+                    <label class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="scope" value="book">
+                        <span class="form-check-label">Print Copies by Book Title</span>
+                    </label>
+                    <label class="form-check">
+                        <input class="form-check-input" type="radio" name="scope" value="status">
+                        <span class="form-check-label">Print Copies by Status</span>
+                    </label>
+                </fieldset>
+                <div class="mt-3" hidden>
+                    <label class="form-label" for="print-book-id">Book title</label>
+                    <select class="form-select" id="print-book-id" name="print_book_id" required disabled>
+                        <option value="">Choose a title</option>
+                        <?php foreach ($books as $book): ?>
+                            <option value="<?= (int) $book['book_id'] ?>">
+                                <?= e($book['title'] . ' ? ' . $book['author'] . ' (ID ' . $book['book_id'] . ')') ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="mt-3" hidden>
+                    <label class="form-label" for="print-copy-status">Copy status</label>
+                    <select class="form-select" id="print-copy-status" name="print_status" required disabled>
+                        <option value="">Choose a status</option>
+                        <?php foreach ($printStatuses as $option): ?>
+                            <option value="<?= e($option) ?>"><?= e($option) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <p class="form-text mt-3 mb-0">All Registered Copies includes copies outside the current search and filters.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="preview-copy-labels" disabled>Preview labels</button>
+            </div>
+        </form>
+    </div>
+</div>
 
-        </body>
-        </html>
-    `);
-
-    printWindow.document.close();
-}
-</script>
-
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/library-live-filter.js"></script>
+<script src="../assets/book-copies.js"></script>
 </body>
 </html>

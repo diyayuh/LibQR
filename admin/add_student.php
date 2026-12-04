@@ -2,6 +2,8 @@
 require_once __DIR__ . '/../includes/auth_check.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/csrf.php';
+require_once __DIR__ . '/../includes/student_accounts.php';
+require_once __DIR__ . '/../includes/student_options.php';
 
 // Admin-only access
 if ($_SESSION['role'] !== 'Admin') {
@@ -23,16 +25,7 @@ $email = trim($_POST['email'] ?? '');
 $course = trim($_POST['course'] ?? '');
 $yearLevel = trim($_POST['year_level'] ?? '');
 
-$years = [
-    '1st Year',
-    '2nd Year',
-    '3rd Year',
-    '4th Year',
-    '5th Year'
-];
-
-// Default password for Admin-created student accounts
-$defaultPassword = 'A1b2C3d4';
+$years = STUDENT_YEARS;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
@@ -121,92 +114,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 } else {
 
-                    // Generate username from first name
-                    $usernameBase = strtolower($firstName);
-
-                    // Convert accented characters where possible
-                    if (function_exists('iconv')) {
-                        $converted = iconv(
-                            'UTF-8',
-                            'ASCII//TRANSLIT//IGNORE',
-                            $usernameBase
-                        );
-
-                        if ($converted !== false) {
-                            $usernameBase = strtolower($converted);
-                        }
-                    }
-
-                    // Keep only letters and numbers
-                    $usernameBase = preg_replace(
-                        '/[^a-z0-9]/',
-                        '',
-                        $usernameBase
-                    );
-
-                    // Fallback if the name cannot produce a username
-                    if ($usernameBase === '') {
-                        $usernameBase = 'student';
-                    }
-
-                    // Limit base length to fit users.username VARCHAR(50)
-                    $usernameBase = substr($usernameBase, 0, 40);
-
-                    // Find an available username
-                    $username = $usernameBase;
-                    $counter = 2;
-
-                    $checkUsername = $pdo->prepare(
-                        "SELECT user_id FROM users WHERE username = ? LIMIT 1"
-                    );
-
-                    while (true) {
-                        $checkUsername->execute([$username]);
-
-                        if (!$checkUsername->fetch()) {
-                            break;
-                        }
-
-                        $username = $usernameBase . $counter;
-                        $counter++;
-                    }
-
-                    // Hash the default password
-                    $hashedPassword = password_hash(
-                        $defaultPassword,
-                        PASSWORD_DEFAULT
-                    );
-
-                    // Create student login account
-                    $userStmt = $pdo->prepare(
-                        "INSERT INTO users
-                        (username, password, role, is_active, must_change_password)
-                        VALUES (?, ?, 'Student', 1, 1)"
-                    );
-
-                    $userStmt->execute([
-                        $username,
-                        $hashedPassword
-                    ]);
-
-                    $userId = $pdo->lastInsertId();
-
-                    // Create student profile
-                    $studentStmt = $pdo->prepare(
-                        "INSERT INTO students
-                        (user_id, school_id, first_name, last_name, email, course, year_level)
-                        VALUES (?, ?, ?, ?, ?, ?, ?)"
-                    );
-
-                    $studentStmt->execute([
-                        $userId,
-                        $schoolId,
-                        $firstName,
-                        $lastName,
-                        $email,
-                        $course,
-                        $yearLevel
-                    ]);
+                    createStudentAccount($pdo, $schoolId, $firstName, $lastName, $email, $course, $yearLevel);
 
                     $pdo->commit();
 
@@ -261,7 +169,7 @@ function fieldClass($field, $fieldErrors) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Add Student | LibQR</title>
+    <title>Add Student | VSU QRLibrary</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
@@ -276,9 +184,12 @@ function fieldClass($field, $fieldErrors) {
             font-weight: 500;
         }
     </style>
+    <link rel="stylesheet" href="../assets/library-theme.css">
 </head>
 
-<body class="bg-light">
+<body class="library-theme library-shell">
+
+<?php require __DIR__ . '/../includes/library_navigation.php'; ?>
 
 <div class="container py-5">
 
