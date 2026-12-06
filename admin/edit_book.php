@@ -136,9 +136,9 @@ if ($method === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Edit Book | VSU QRLibrary</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/library-theme.css">
+    <?php require __DIR__ . '/../includes/library_styles.php'; ?>
 </head>
-<body class="library-theme library-shell">
+<body class="library-theme library-shell admin-action-buttons">
 <?php require __DIR__ . '/../includes/library_navigation.php'; ?>
 <main class="container py-4">
     <section class="card mx-auto" style="max-width: 48rem">

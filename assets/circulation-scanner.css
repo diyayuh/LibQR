@@ -1,0 +1,206 @@
+.circulation-layout {
+    max-width: 42rem;
+}
+
+.circulation-modes {
+    display: inline-grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .25rem;
+    padding: .25rem;
+    border: 1px solid rgba(28, 89, 72, .22);
+    border-radius: .75rem;
+    background: rgba(255, 255, 255, .72);
+}
+
+.circulation-modes a {
+    display: grid;
+    place-items: center;
+    min-height: 40px;
+    padding: .375rem clamp(.5rem, 3vw, 1rem);
+    border-radius: .5rem;
+    color: var(--deep-green);
+    font-size: .875rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.circulation-modes a:hover {
+    background: #e0eee6;
+}
+
+.circulation-modes a[aria-current="page"] {
+    background: var(--glass-button);
+    box-shadow: inset 0 -2px var(--gold);
+    color: #fff;
+}
+
+.circulation-modes a:focus-visible {
+    outline: 2px solid #8c671f;
+    outline-offset: 2px;
+}
+
+.circulation-reader {
+    max-width: 28rem;
+    margin-inline: auto;
+    overflow: hidden;
+    border-radius: 12px;
+}
+
+.circulation-camera-status:empty {
+    display: none;
+}
+
+.circulation-preview {
+    position: fixed;
+    inset: 0;
+    width: min(38rem, calc(100% - 1.5rem));
+    max-height: calc(100dvh - 1.5rem);
+    height: fit-content;
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    border: 0;
+    border-radius: 25px;
+    background: transparent;
+    color: var(--text-dark);
+    box-shadow: 0 24px 70px rgba(18, 59, 50, .25);
+}
+
+.circulation-preview::backdrop {
+    background: rgba(10, 30, 25, .55);
+}
+
+.circulation-preview-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .75rem clamp(1rem, 4vw, 1.5rem);
+    border-bottom: 1px solid #d4e3da;
+    background: var(--glass-header);
+    color: var(--deep-green);
+}
+
+.circulation-preview-header h2 {
+    margin: 0;
+    font-weight: 700;
+}
+
+.circulation-preview-close {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    border: 1px solid #cfdfd6;
+    border-radius: .75rem;
+    background: rgba(255, 255, 255, .76);
+    color: var(--deep-green);
+}
+
+.circulation-preview-close:hover {
+    background: #fff;
+}
+
+.circulation-preview-close:focus-visible {
+    outline: 2px solid var(--deep-green);
+    outline-offset: 2px;
+}
+
+.circulation-preview-body {
+    display: grid;
+    gap: .875rem;
+    padding: clamp(1rem, 4vw, 1.5rem);
+}
+
+.circulation-preview-body .alert {
+    margin: 0;
+}
+
+.circulation-preview-summary {
+    padding: .8rem .95rem;
+    border: 1px solid #d4e3da;
+    border-radius: .8rem;
+    background: rgba(255, 255, 255, .64);
+}
+
+.circulation-preview-summary h3 {
+    margin: 0;
+    color: var(--deep-green);
+    font-size: 1rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.circulation-preview-book {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .35rem .75rem;
+}
+
+.circulation-preview-book h3 {
+    font-size: 1.125rem;
+}
+
+.circulation-preview-status {
+    padding: .2rem .6rem;
+    border-radius: 1rem;
+    background: #deeee5;
+    color: #174c38;
+    font-size: .8rem;
+    font-weight: 700;
+}
+
+.circulation-preview-status.is-overdue {
+    background: #f8e8e4;
+    color: #842e27;
+}
+
+.circulation-preview-details,
+.circulation-preview-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .55rem 1rem;
+}
+
+.circulation-preview-details {
+    margin: .6rem 0 0;
+}
+
+.circulation-preview-details dt {
+    color: #496259;
+    font-size: .8rem;
+    font-weight: 600;
+}
+
+.circulation-preview-details dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.circulation-preview-fields {
+    gap: .75rem;
+}
+
+.circulation-preview-student {
+    grid-column: 1 / -1;
+}
+
+.circulation-preview-fields .form-control {
+    min-width: 0;
+}
+
+.circulation-preview-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: .5rem;
+    padding-top: .85rem;
+}
+
+@media (width < 380px) {
+    .circulation-preview-fields {
+        grid-template-columns: 1fr;
+    }
+}

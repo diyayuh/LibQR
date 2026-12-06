@@ -142,6 +142,7 @@ try {
 }
 $book = $loan ?? $copy;
 $person = $loan ?? $student;
+$showPreview = $book && ($confirmation || ($mode === 'borrow' && ($error === '' || $students)));
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -150,25 +151,30 @@ $person = $loan ?? $student;
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>QR Scanner | VSU QRLibrary</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/library-theme.css">
+    <?php require __DIR__ . '/../includes/library_styles.php'; ?>
+    <link rel="stylesheet" href="../assets/circulation-scanner.css?v=<?= substr(hash_file('sha256', __DIR__ . '/../assets/circulation-scanner.css'), 0, 12) ?>">
+    <?php if ($showPreview): ?>
+        <script src="../assets/circulation-preview.js" defer></script>
+    <?php endif; ?>
     <?php if (!$manual): ?>
         <script src="https://unpkg.com/html5-qrcode" defer></script>
         <script src="../assets/circulation-camera.js" defer></script>
     <?php endif; ?>
 </head>
-<body class="library-theme library-shell">
+<body class="library-theme library-shell admin-action-buttons">
 <?php require __DIR__ . '/../includes/library_navigation.php'; ?>
-<main class="container py-4">
-    <h1 class="h2 mb-3">QR Scanner</h1>
-    <nav class="d-flex flex-wrap gap-2 mb-4" aria-label="Transaction mode">
-        <a href="scan_qr.php?mode=borrow" class="btn <?= $mode === 'borrow' ? 'btn-primary' : 'btn-outline-primary' ?>"
-           <?= $mode === 'borrow' ? 'aria-current="page"' : '' ?>>Borrow Book</a>
-        <a href="scan_qr.php?mode=return" class="btn <?= $mode === 'return' ? 'btn-primary' : 'btn-outline-primary' ?>"
-           <?= $mode === 'return' ? 'aria-current="page"' : '' ?>>Return Book</a>
-    </nav>
+<main class="container circulation-layout py-4">
+    <header class="text-center mb-4">
+        <h1 class="h2 mb-2">QR Scanner</h1>
+        <p class="small text-muted mb-3">Scan a book copy to process borrowing or return transactions.</p>
+        <nav class="circulation-modes" aria-label="Transaction mode">
+            <a href="scan_qr.php?mode=borrow" <?= $mode === 'borrow' ? 'aria-current="page"' : '' ?>>Borrow Book</a>
+            <a href="scan_qr.php?mode=return" <?= $mode === 'return' ? 'aria-current="page"' : '' ?>>Return Book</a>
+        </nav>
+    </header>
 
     <?php if ($success !== ''): ?><div class="alert alert-success" role="status"><?= escape($success) ?></div><?php endif; ?>
-    <?php if ($error !== ''): ?><div class="alert alert-danger" role="alert"><?= escape($error) ?></div><?php endif; ?>
+    <?php if ($error !== '' && !$showPreview): ?><div class="alert alert-danger" role="alert"><?= escape($error) ?></div><?php endif; ?>
 
     <?php if ($manual): ?>
         <section class="card mb-4">
@@ -197,7 +203,9 @@ $person = $loan ?? $student;
                                 <strong><?= escape($match['title']) ?></strong> · <?= escape($match['accession_number']) ?><br>
                                 <?= escape($match['first_name'] . ' ' . $match['last_name']) ?> (<?= escape($match['school_id']) ?>)
                             </div>
-                            <button class="btn btn-outline-primary" type="submit">Review return</button>
+                            <button class="category-icon" type="submit" title="Review return" aria-label="Review return for <?= escape($match['title']) ?>">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/lucide.svg#eye"></use></svg>
+                            </button>
                         </form>
                     <?php endforeach; ?>
                 <?php endif; ?>
@@ -206,20 +214,21 @@ $person = $loan ?? $student;
     <?php else: ?>
         <section class="card mb-4">
             <div class="card-body">
-                <h2 class="h5">Scan a book copy</h2>
-                <div class="d-flex flex-wrap gap-2 mb-3">
-                    <button class="btn btn-outline-primary" type="button" id="circulation-start">Start camera</button>
-                    <button class="btn btn-outline-secondary" type="button" id="circulation-stop" disabled>Stop camera</button>
+                <h2 class="h5 text-center mb-3">Scan a Book Copy</h2>
+                <div id="circulation-reader" class="circulation-reader mb-3" hidden></div>
+                <p id="circulation-camera-status" class="circulation-camera-status text-muted text-center small" role="status"></p>
+                <div class="d-flex justify-content-center flex-wrap gap-2">
+                    <button class="btn btn-outline-primary" type="button" id="circulation-start">Start Camera</button>
+                    <button class="btn btn-outline-secondary" type="button" id="circulation-stop" disabled>Stop Camera</button>
                 </div>
-                <div id="circulation-reader" class="mb-2" style="max-width: 28rem" hidden></div>
-                <p id="circulation-camera-status" class="text-muted" role="status"></p>
+                <hr class="my-3">
                 <form id="circulation-lookup" method="post" action="<?= escape($route) ?>">
                     <input type="hidden" name="csrf_token" value="<?= escape($csrf) ?>">
                     <input type="hidden" name="action" value="lookup">
                     <label class="form-label" for="circulation-code">Or enter the copy's QR code</label>
                     <div class="d-flex flex-wrap flex-sm-nowrap gap-2">
                         <input class="form-control" id="circulation-code" name="qr_code" maxlength="255" autocomplete="off" required>
-                        <button class="btn btn-primary text-nowrap" type="submit">Look up copy</button>
+                        <button class="btn btn-primary text-nowrap" type="submit">Look Up Copy</button>
                     </div>
                 </form>
                 <?php if ($mode === 'return'): ?>
@@ -229,77 +238,7 @@ $person = $loan ?? $student;
         </section>
     <?php endif; ?>
 
-    <?php if ($book): ?>
-        <section class="card mb-4" aria-labelledby="circulation-preview">
-            <div class="card-body">
-                <h2 class="h5" id="circulation-preview"><?= $confirmation ? 'Review transaction' : 'Book copy details' ?></h2>
-                <dl class="row text-break">
-                    <dt class="col-sm-4">Book</dt>
-                    <dd class="col-sm-8"><?= escape($book['title']) ?> · <?= escape($book['author']) ?></dd>
-                    <dt class="col-sm-4">ISBN</dt>
-                    <dd class="col-sm-8"><?= escape($book['isbn'] ?? '—') ?></dd>
-                    <dt class="col-sm-4">Copy</dt>
-                    <dd class="col-sm-8"><?= escape($book['accession_number']) ?> (ID <?= (int) $book['copy_id'] ?>)</dd>
-                    <dt class="col-sm-4">Copy status</dt>
-                    <dd class="col-sm-8"><?= escape($book['copy_status'] ?? $book['status'] ?? 'Unknown') ?></dd>
-                    <?php if (!$loan): ?>
-                        <dt class="col-sm-4">Category</dt><dd class="col-sm-8"><?= escape($book['category_name'] ?? '—') ?></dd>
-                        <dt class="col-sm-4">Publisher and year</dt>
-                        <dd class="col-sm-8"><?= escape($book['publisher'] ?? '—') ?> · <?= escape($book['publication_year'] ?? '—') ?></dd>
-                    <?php endif; ?>
-                    <?php if ($person): ?>
-                        <dt class="col-sm-4">Student</dt>
-                        <dd class="col-sm-8"><?= escape($person['first_name'] . ' ' . $person['last_name']) ?> (<?= escape($person['school_id']) ?>)</dd>
-                        <dt class="col-sm-4">Borrowing date</dt><dd class="col-sm-8"><?= escape($loan['borrow_date'] ?? $borrowDate) ?></dd>
-                        <dt class="col-sm-4">Due date</dt><dd class="col-sm-8"><?= escape($loan['due_date'] ?? $dueDate) ?></dd>
-                    <?php endif; ?>
-                </dl>
-
-                <?php if ($confirmation): ?>
-                    <form method="post" action="<?= escape($route) ?>">
-                        <input type="hidden" name="csrf_token" value="<?= escape($csrf) ?>">
-                        <input type="hidden" name="nonce" value="<?= escape($confirmation['nonce']) ?>">
-                        <?php if ($mode === 'return'): ?>
-                            <label class="form-label" for="remarks">Return remarks (optional)</label>
-                            <textarea class="form-control mb-3" id="remarks" name="remarks" maxlength="500" rows="2"></textarea>
-                        <?php endif; ?>
-                        <button class="btn btn-primary" type="submit" name="action" value="confirm">Confirm <?= $mode === 'return' ? 'return' : 'borrowing' ?></button>
-                        <button class="btn btn-outline-secondary" type="submit" name="action" value="cancel" formnovalidate>Cancel</button>
-                    </form>
-                <?php elseif ($mode === 'borrow' && $students): ?>
-                    <form method="post" action="<?= escape($route) ?>">
-                        <input type="hidden" name="csrf_token" value="<?= escape($csrf) ?>">
-                        <input type="hidden" name="action" value="review_borrow">
-                        <input type="hidden" name="copy_id" value="<?= (int) $copy['copy_id'] ?>">
-                        <div class="row g-3 mb-3">
-                            <div class="col-12 col-lg-6">
-                                <label class="form-label" for="circulation-student">Student</label>
-                                <select class="form-select" id="circulation-student" name="student_id" required>
-                                    <option value="">Select by student ID or name</option>
-                                    <?php foreach ($students as $entry): ?>
-                                        <option value="<?= (int) $entry['student_id'] ?>" <?= $selectedStudent === (int) $entry['student_id'] ? 'selected' : '' ?>>
-                                            <?= escape($entry['school_id'] . ' · ' . $entry['last_name'] . ', ' . $entry['first_name']) ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
-                            <div class="col-sm-6 col-lg-3">
-                                <label class="form-label" for="borrow-date">Borrowing date</label>
-                                <input class="form-control" type="date" id="borrow-date" name="borrow_date" value="<?= escape($borrowDate) ?>" required>
-                            </div>
-                            <div class="col-sm-6 col-lg-3">
-                                <label class="form-label" for="due-date">Due date</label>
-                                <input class="form-control" type="date" id="due-date" name="due_date" value="<?= escape($dueDate) ?>" required>
-                            </div>
-                        </div>
-                        <button class="btn btn-primary" type="submit">Review borrowing</button>
-                    </form>
-                <?php elseif ($mode === 'borrow' && $error === ''): ?>
-                    <p class="mb-0">No active Student accounts are available.</p>
-                <?php endif; ?>
-            </div>
-        </section>
-    <?php endif; ?>
 </main>
+<?php if ($showPreview) require __DIR__ . '/../includes/circulation_preview.php'; ?>
 </body>
 </html>

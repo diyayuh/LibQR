@@ -187,18 +187,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $fullName,
                     $verificationCode
                 )) {
-                    throw new Exception('Unable to send verification email.');
+                    $pdo->rollBack();
+                    $error = 'Unable to send the verification email. Please try again shortly.';
+                } else {
+                    $pdo->commit();
+
+                    // Store pending registration in session
+                    session_regenerate_id(true);
+                    $_SESSION['pending_registration_user_id'] = $userId;
+
+                    header('Location: verify_email.php', true, 303);
+                    exit;
                 }
-
-                $pdo->commit();
-
-                // Store pending registration in session
-                session_regenerate_id(true);
-
-                $_SESSION['pending_registration_user_id'] = $userId;
-
-                header('Location: verify_email.php');
-                exit;
             }
 
         } catch (Throwable $e) {

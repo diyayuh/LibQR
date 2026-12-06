@@ -118,7 +118,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     $pdo->commit();
 
-                    header('Location: students.php?added=1');
+                    header('Location: students.php?added=1', true, 303);
                     exit;
                 }
 
@@ -160,6 +160,13 @@ function fieldError($field, $fieldErrors) {
 function fieldClass($field, $fieldErrors) {
     return isset($fieldErrors[$field]) ? ' is-invalid' : '';
 }
+$dialog = ($_GET['view'] ?? '') === 'dialog';
+if ($dialog) {
+    header('Content-Type: text/html; charset=UTF-8');
+    header('X-Student-Dialog: 1');
+    require __DIR__ . '/../includes/add_student_form.php';
+    exit;
+}
 ?>
 
 <!DOCTYPE html>
@@ -184,10 +191,10 @@ function fieldClass($field, $fieldErrors) {
             font-weight: 500;
         }
     </style>
-    <link rel="stylesheet" href="../assets/library-theme.css">
+    <?php require __DIR__ . '/../includes/library_styles.php'; ?>
 </head>
 
-<body class="library-theme library-shell">
+<body class="library-theme library-shell admin-action-buttons">
 
 <?php require __DIR__ . '/../includes/library_navigation.php'; ?>
 
@@ -206,12 +213,6 @@ function fieldClass($field, $fieldErrors) {
         </a>
     </div>
 
-    <?php if ($error): ?>
-        <div class="alert alert-danger">
-            <?= e($error) ?>
-        </div>
-    <?php endif; ?>
-
     <div class="card shadow-sm">
 
         <div class="card-header bg-white">
@@ -220,284 +221,14 @@ function fieldClass($field, $fieldErrors) {
 
         <div class="card-body">
 
-            <p class="text-muted small mb-4">
-                Fields marked with <span class="required">*</span> are required.
-            </p>
-
-            <form method="POST" id="studentForm" novalidate>
-
-                <input type="hidden"
-                       name="csrf_token"
-                       value="<?= e(generateCSRFToken()) ?>">
-
-                <h6 class="text-primary mb-3">Personal Information</h6>
-
-                <div class="row">
-
-                    <!-- Student ID -->
-                    <div class="col-md-6 mb-3">
-
-                        <label class="form-label">
-                            Student ID <span class="required">*</span>
-                        </label>
-
-                        <input type="text"
-                               name="school_id"
-                               class="form-control<?= fieldClass('school_id', $fieldErrors) ?>"
-                               placeholder="e.g. XX-X-XXXXX"
-                               maxlength="50"
-                               value="<?= e($schoolId) ?>"
-                               required>
-
-                        <?= fieldError('school_id', $fieldErrors) ?>
-
-                    </div>
-
-                    <!-- Email -->
-                    <div class="col-md-6 mb-3">
-
-                        <label class="form-label">
-                            Email Address <span class="required">*</span>
-                        </label>
-
-                        <input type="email"
-                               name="email"
-                               class="form-control<?= fieldClass('email', $fieldErrors) ?>"
-                               placeholder="example@email.com"
-                               value="<?= e($email) ?>"
-                               required>
-
-                        <?= fieldError('email', $fieldErrors) ?>
-
-                    </div>
-
-                    <!-- First Name -->
-                    <div class="col-md-6 mb-3">
-
-                        <label class="form-label">
-                            First Name <span class="required">*</span>
-                        </label>
-
-                        <input type="text"
-                               name="first_name"
-                               class="form-control<?= fieldClass('first_name', $fieldErrors) ?>"
-                               placeholder="Enter first name"
-                               maxlength="100"
-                               value="<?= e($firstName) ?>"
-                               required>
-
-                        <?= fieldError('first_name', $fieldErrors) ?>
-
-                    </div>
-
-                    <!-- Last Name -->
-                    <div class="col-md-6 mb-3">
-
-                        <label class="form-label">
-                            Last Name <span class="required">*</span>
-                        </label>
-
-                        <input type="text"
-                               name="last_name"
-                               class="form-control<?= fieldClass('last_name', $fieldErrors) ?>"
-                               placeholder="Enter last name"
-                               maxlength="100"
-                               value="<?= e($lastName) ?>"
-                               required>
-
-                        <?= fieldError('last_name', $fieldErrors) ?>
-
-                    </div>
-
-                    <!-- Course -->
-                    <div class="col-md-6 mb-3">
-
-                        <label class="form-label">
-                            Course / Program <span class="required">*</span>
-                        </label>
-
-                        <input type="text"
-                               name="course"
-                               class="form-control<?= fieldClass('course', $fieldErrors) ?>"
-                               placeholder="e.g. BS Information Technology"
-                               maxlength="150"
-                               value="<?= e($course) ?>"
-                               required>
-
-                        <?= fieldError('course', $fieldErrors) ?>
-
-                    </div>
-
-                    <!-- Year Level -->
-                    <div class="col-md-6 mb-3">
-
-                        <label class="form-label">
-                            Year Level <span class="required">*</span>
-                        </label>
-
-                        <select name="year_level"
-                                class="form-select<?= fieldClass('year_level', $fieldErrors) ?>"
-                                required>
-
-                            <option value="">Select Year Level</option>
-
-                            <?php foreach ($years as $year): ?>
-                                <option value="<?= e($year) ?>"
-                                    <?= $yearLevel === $year ? 'selected' : '' ?>>
-                                    <?= e($year) ?>
-                                </option>
-                            <?php endforeach; ?>
-
-                        </select>
-
-                        <?= fieldError('year_level', $fieldErrors) ?>
-
-                    </div>
-
-                </div>
-
-                <hr>
-
-                <h6 class="text-primary mb-3">Login Credentials</h6>
-
-                <div class="alert alert-info mb-4">
-                    <strong>Automatic Account Creation</strong>
-
-                    <p class="mb-2 mt-2">
-                        The system will automatically generate the student's username
-                        using their first name.
-                    </p>
-
-                    <p class="mb-2">
-                        <strong>Default password:</strong>
-                        <code>A1b2C3d4</code>
-                    </p>
-
-                    <small>
-                        The student must change this default password upon their first login
-                        before accessing the system.
-                    </small>
-                </div>
-
-                <button type="submit" class="btn btn-primary">
-                    Register Student
-                </button>
-
-                <a href="students.php" class="btn btn-outline-secondary">
-                    Cancel
-                </a>
-
-            </form>
+            <?php require __DIR__ . '/../includes/add_student_form.php'; ?>
 
         </div>
     </div>
 
 </div>
 
-<script>
-// Client-side validation
-document.getElementById('studentForm').addEventListener('submit', function(event) {
-
-    const form = this;
-    const errors = {};
-
-    const values = {
-        school_id: form.school_id.value.trim(),
-        first_name: form.first_name.value.trim(),
-        last_name: form.last_name.value.trim(),
-        email: form.email.value.trim(),
-        course: form.course.value.trim(),
-        year_level: form.year_level.value
-    };
-
-    const namePattern = /^[\p{L}\p{M}]+(?:[ .'\-’][\p{L}\p{M}]+)*$/u;
-    const schoolIdPattern = /^[A-Za-z0-9-]+$/;
-
-    Object.keys(values).forEach(function(field) {
-        if (values[field] === '') {
-            errors[field] = 'This field is required.';
-        }
-    });
-
-    if (values.school_id && !schoolIdPattern.test(values.school_id)) {
-        errors.school_id = 'Student ID may only contain letters, numbers, and hyphens.';
-    }
-
-    if (values.first_name && !namePattern.test(values.first_name)) {
-        errors.first_name = 'First name must contain letters only. Spaces, hyphens, and apostrophes are allowed.';
-    }
-
-    if (values.last_name && !namePattern.test(values.last_name)) {
-        errors.last_name = 'Last name must contain letters only. Spaces, hyphens, and apostrophes are allowed.';
-    }
-
-    if (values.email && !form.email.validity.valid) {
-        errors.email = 'Please enter a valid email address.';
-    }
-
-    if (values.course.length > 150) {
-        errors.course = 'Course or program must not exceed 150 characters.';
-    }
-
-    if (values.year_level && ![
-        '1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year'
-    ].includes(values.year_level)) {
-        errors.year_level = 'Please select a valid year level.';
-    }
-
-    // Clear previous client-side messages
-    form.querySelectorAll('.client-error').forEach(function(element) {
-        element.remove();
-    });
-
-    form.querySelectorAll('.is-invalid').forEach(function(element) {
-        element.classList.remove('is-invalid');
-    });
-
-    // Display errors under their corresponding fields
-    Object.keys(errors).forEach(function(field) {
-
-        const input = form.querySelector('[name="' + field + '"]');
-
-        if (!input) return;
-
-        input.classList.add('is-invalid');
-
-        const message = document.createElement('div');
-        message.className = 'invalid-feedback d-block client-error';
-        message.textContent = errors[field];
-
-        input.parentElement.appendChild(message);
-    });
-
-    if (Object.keys(errors).length > 0) {
-        event.preventDefault();
-
-        const firstInvalid = form.querySelector('.is-invalid');
-
-        if (firstInvalid) {
-            firstInvalid.focus();
-        }
-    }
-});
-
-// Clear client-side error when user edits a field
-document.querySelectorAll('#studentForm input, #studentForm select').forEach(function(input) {
-
-    input.addEventListener('input', clearError);
-    input.addEventListener('change', clearError);
-
-    function clearError() {
-        input.classList.remove('is-invalid');
-
-        const message = input.parentElement.querySelector('.client-error');
-
-        if (message) {
-            message.remove();
-        }
-    }
-});
-</script>
+<script src="../assets/student-registration.js" defer></script>
 
 </body>
 </html>

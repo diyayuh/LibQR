@@ -138,10 +138,10 @@ function e($value): string
             text-align: center;
         }
     </style>
-    <link rel="stylesheet" href="../assets/library-theme.css">
+    <?php require __DIR__ . '/../includes/library_styles.php'; ?>
 </head>
 
-<body class="library-theme library-shell">
+<body class="library-theme library-shell admin-action-buttons">
 
 <?php require __DIR__ . '/../includes/library_navigation.php'; ?>
 
@@ -155,9 +155,14 @@ function e($value): string
             </p>
         </div>
 
-        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#add-physical-copies">
-            + Add Physical Copies
-        </button>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#print-copy-options">
+                Print QR Codes
+            </button>
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#add-physical-copies">
+                + Add Physical Copies
+            </button>
+        </div>
     </div>
 
     <?php if ($added > 0): ?>
@@ -194,9 +199,6 @@ function e($value): string
             </form>
 
             <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-                <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#print-copy-options">
-                    Print QR Codes
-                </button>
                 <span id="copy-selected-count" class="text-muted" role="status">0 selected</span>
                 <span id="copy-filter-message" class="text-muted" role="status"><?= count($copies) ?> matching <?= count($copies) === 1 ? 'copy' : 'copies' ?></span>
             </div>
@@ -209,7 +211,7 @@ function e($value): string
 
                         <tr>
                             <th scope="col">
-                                <label class="d-flex align-items-center gap-2 small">
+                                <label class="d-flex flex-column align-items-center gap-1 small text-center">
                                     <input type="checkbox" class="form-check-input mt-0" id="select-filtered-copies">
                                     <span>Select all matches</span>
                                 </label>
@@ -239,13 +241,13 @@ function e($value): string
 </div>
 
 
-<div class="modal fade" id="add-physical-copies" data-open-on-load="<?= $error !== '' ? 'true' : 'false' ?>" tabindex="-1" aria-labelledby="add-physical-copies-title" aria-hidden="true">
+<div class="modal fade" id="add-physical-copies" data-open-on-load="<?= $error !== '' || ($_GET['add'] ?? '') === '1' ? 'true' : 'false' ?>" tabindex="-1" aria-labelledby="add-physical-copies-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <form class="modal-content" method="post" action="<?= e($listUrl) ?>">
             <input type="hidden" name="csrf_token" value="<?= e(generateCSRFToken()) ?>">
             <div class="modal-header">
                 <h2 class="modal-title fs-5" id="add-physical-copies-title">Add Physical Book Copies</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">
+                <button type="button" class="category-icon ms-auto" data-bs-dismiss="modal" title="Close" aria-label="Close">
                     <svg class="library-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#x"></use></svg>
                 </button>
             </div>
@@ -291,7 +293,7 @@ function e($value): string
             <input type="hidden" name="selected_ids" id="selected-copy-ids" value="[]">
             <div class="modal-header">
                 <h2 class="modal-title fs-5" id="print-copy-title">Print QR Codes</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">
+                <button type="button" class="category-icon ms-auto" data-bs-dismiss="modal" title="Close" aria-label="Close">
                     <svg class="library-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#x"></use></svg>
                 </button>
             </div>

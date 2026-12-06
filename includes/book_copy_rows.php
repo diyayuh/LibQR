@@ -9,7 +9,7 @@
     $qrImage = bookCopyQrImage($copyId);
     ?>
     <tr>
-        <td><input type="checkbox" class="form-check-input copy-selection" value="<?= $copyId ?>"
+        <td class="text-center"><input type="checkbox" class="form-check-input copy-selection m-0" value="<?= $copyId ?>"
                    aria-label="Select copy <?= $copyId ?>"></td>
         <td><?= $copyId ?></td>
         <td class="text-break"><?= escape($copy['title']) ?></td>

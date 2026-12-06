@@ -52,7 +52,7 @@ $history = $stmt->fetchAll(PDO::FETCH_ASSOC);
             background: #f8f9fa;
         }
     </style>
-    <link rel="stylesheet" href="../assets/library-theme.css">
+    <?php require __DIR__ . '/../includes/library_styles.php'; ?>
 </head>
 
 <body class="library-theme library-shell">

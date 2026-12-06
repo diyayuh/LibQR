@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../includes/auth_check.php';
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../includes/circulation.php';
 
 function e($value) {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
@@ -11,14 +12,18 @@ if ($_SESSION['role'] !== 'Admin') {
     exit;
 }
 
-$search = trim($_GET['search'] ?? '');
+$search = circulationText($_GET['search'] ?? '', 255);
+$requestedStatus = $_GET['status'] ?? '';
+$statusFilter = in_array($requestedStatus, ['active', 'overdue'], true) ? $requestedStatus : '';
+$overdue = CIRCULATION_OVERDUE_SQL;
+$statusSql = CIRCULATION_DISPLAY_STATUS_SQL;
 
 $sql = "
     SELECT
         b.borrowing_id,
         b.borrow_date,
         b.due_date,
-        b.status,
+        $statusSql AS status,
         s.school_id,
         s.first_name,
         s.last_name,
@@ -29,24 +34,25 @@ $sql = "
     INNER JOIN students s ON b.student_id = s.student_id
     INNER JOIN book_copies bc ON b.copy_id = bc.copy_id
     INNER JOIN books bk ON bc.book_id = bk.book_id
+    LEFT JOIN returns r ON r.borrowing_id = b.borrowing_id
     LEFT JOIN users u ON b.processed_by = u.user_id
+    WHERE 1 = 1
 ";
 
 $params = [];
 
 if ($search !== '') {
-    $sql .= "
-        WHERE
-            s.school_id LIKE ?
-            OR s.first_name LIKE ?
-            OR s.last_name LIKE ?
-            OR bk.title LIKE ?
-            OR bc.accession_number LIKE ?
-            OR b.status LIKE ?
-    ";
+    $sql .= ' AND ' . circulationSearch([
+        'CAST(b.borrowing_id AS CHAR)', 's.school_id', "CONCAT_WS(' ', s.first_name, s.last_name)",
+        "CONCAT_WS(' ', s.last_name, s.first_name)", 'bk.title', 'bc.accession_number',
+        'CAST(b.borrow_date AS CHAR)', 'CAST(b.due_date AS CHAR)', $statusSql,
+    ], $search, $params);
+}
 
-    $keyword = "%{$search}%";
-    $params = array_fill(0, 6, $keyword);
+if ($statusFilter === 'overdue') {
+    $sql .= " AND ($overdue)";
+} elseif ($statusFilter === 'active') {
+    $sql .= " AND b.status = 'Borrowed' AND r.return_id IS NULL";
 }
 
 $sql .= " ORDER BY b.borrowing_id DESC";
@@ -54,6 +60,11 @@ $sql .= " ORDER BY b.borrowing_id DESC";
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $borrowings = $stmt->fetchAll(PDO::FETCH_ASSOC);
+if (($_GET['view'] ?? '') === 'rows') {
+    header('Content-Type: text/html; charset=UTF-8');
+    require __DIR__ . '/../includes/borrowing_rows.php';
+    exit;
+}
 ?>
 
 <!DOCTYPE html>
@@ -61,57 +72,64 @@ $borrowings = $stmt->fetchAll(PDO::FETCH_ASSOC);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Borrowing Management | VSU QRLibrary</title>
+    <title>Borrowing Records | VSU QRLibrary</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/library-theme.css">
+    <?php require __DIR__ . '/../includes/library_styles.php'; ?>
 </head>
 
-<body class="library-theme library-shell">
+<body class="library-theme library-shell admin-action-buttons">
 
 <?php require __DIR__ . '/../includes/library_navigation.php'; ?>
 
-<div class="container-fluid py-4 px-4">
+<div class="container py-5">
 
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
         <div>
-            <h2 class="fw-bold mb-1">Borrowing Management</h2>
-            <p class="text-muted mb-0">Manage student book borrowing records.</p>
+            <h1 class="h2">Borrowing Records</h1>
+            <p class="text-muted mb-0">View student loans and track due dates and borrowing status.</p>
         </div>
 
         <div class="d-flex flex-wrap gap-2">
-            <a href="scan_qr.php?mode=borrow" class="btn btn-primary">Borrow with QR</a>
-            <a href="add_borrowing.php" class="btn btn-outline-primary">Record borrowing manually</a>
+            <a href="scan_qr.php?mode=borrow" class="btn btn-outline-primarybtn-primary">Borrow with QR</a>
+            <a href="add_borrowing.php" class="btn btn-primary">Record borrowing manually</a>
         </div>
     </div>
 
     <?php if (isset($_GET['added'])): ?>
         <div class="alert alert-success alert-dismissible fade show">
             Borrowing record successfully created!
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"><svg class="library-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#x"></use></svg></button>
+            <button type="button" class="category-icon position-absolute top-0 end-0 m-2" data-bs-dismiss="alert" title="Close" aria-label="Close">
+                <svg class="library-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#x"></use></svg>
+            </button>
         </div>
     <?php endif; ?>
 
-    <div class="card border-0 shadow-sm">
+    <section class="card shadow-sm" aria-labelledby="borrowing-list-heading">
+        <div class="card-header bg-white">
+            <h2 class="h5 mb-0" id="borrowing-list-heading">Recorded Borrowings</h2>
+        </div>
         <div class="card-body">
 
-            <form method="GET" class="row g-2 mb-4">
-                <div class="col-md-5">
-                    <input
-                        type="text"
-                        name="search"
-                        class="form-control"
-                        placeholder="Search student, book, accession number, or status..."
-                        value="<?= e($search) ?>"
-                    >
+            <form method="get" action="borrowings.php" id="borrowing-filters" class="row g-3 align-items-end mb-3">
+                <div class="col-12 col-md">
+                    <label class="form-label" for="borrowing-search">Search borrowing records</label>
+                    <input type="search" class="form-control" name="search" id="borrowing-search" maxlength="255"
+                           placeholder="Borrowing ID, student, book, accession, date, or status" value="<?= e($search) ?>">
                 </div>
-
-                <div class="col-auto">
-                    <button type="submit" class="btn btn-primary">Search</button>
-                    <a href="borrowings.php" class="btn btn-outline-secondary">Reset</a>
+                <div class="col-12 col-sm-auto">
+                    <label class="form-label" for="borrowing-status-filter">Status</label>
+                    <select name="status" id="borrowing-status-filter" class="form-select">
+                        <option value="">All statuses</option>
+                        <option value="active" <?= $statusFilter === 'active' ? 'selected' : '' ?>>Active</option>
+                        <option value="overdue" <?= $statusFilter === 'overdue' ? 'selected' : '' ?>>Overdue</option>
+                    </select>
                 </div>
             </form>
 
-            <div class="table-responsive">
+            <p id="borrowing-filter-message" class="text-muted mb-3" role="status"><?= count($borrowings) ?> matching records</p>
+
+            <div class="table-responsive" id="borrowing-results" tabindex="0" role="region"
+                 aria-label="Borrowing records" aria-busy="false">
                 <table class="table table-hover align-middle">
                     <thead class="table-light">
                         <tr>
@@ -127,61 +145,31 @@ $borrowings = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         </tr>
                     </thead>
 
-                    <tbody>
-                    <?php if ($borrowings): ?>
-                        <?php foreach ($borrowings as $record): ?>
-                            <tr>
-                                <td><?= e($record['borrowing_id']) ?></td>
-
-                                <td>
-                                    <?= e($record['first_name'] . ' ' . $record['last_name']) ?>
-                                </td>
-
-                                <td><?= e($record['school_id']) ?></td>
-
-                                <td><?= e($record['title']) ?></td>
-
-                                <td><?= e($record['accession_number']) ?></td>
-
-                                <td><?= e($record['borrow_date']) ?></td>
-
-                                <td><?= e($record['due_date']) ?></td>
-
-                                <td>
-                                    <?php if ($record['status'] === 'Borrowed'): ?>
-                                        <span class="badge bg-primary">Borrowed</span>
-                                    <?php elseif ($record['status'] === 'Returned'): ?>
-                                        <span class="badge bg-success">Returned</span>
-                                    <?php else: ?>
-                                        <span class="badge bg-secondary">
-                                            <?= e($record['status']) ?>
-                                        </span>
-                                    <?php endif; ?>
-                                </td>
-
-                                <td><?= e($record['processed_by_name'] ?? 'N/A') ?></td>
-                            </tr>
-                        <?php endforeach; ?>
-                    <?php else: ?>
-                        <tr>
-                            <td colspan="9" class="text-center text-muted py-4">
-                                No borrowing records found.
-                            </td>
-                        </tr>
-                    <?php endif; ?>
+                    <tbody id="borrowing-rows">
+                        <?php require __DIR__ . '/../includes/borrowing_rows.php'; ?>
                     </tbody>
                 </table>
             </div>
 
-            <p class="text-muted small mb-0">
-                Total records: <?= count($borrowings) ?>
-            </p>
 
         </div>
-    </div>
+    </section>
 
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/library-live-filter.js"></script>
+<script>
+const borrowingRows = document.getElementById('borrowing-rows');
+bindLibraryLiveFilter({
+    form: document.getElementById('borrowing-filters'),
+    search: document.getElementById('borrowing-search'),
+    filter: document.getElementById('borrowing-status-filter'),
+    rows: borrowingRows,
+    results: document.getElementById('borrowing-results'),
+    message: document.getElementById('borrowing-filter-message'),
+    countRows: () => borrowingRows.querySelectorAll('[data-borrowing-result]').length + ' matching records',
+});
+</script>
 </body>
 </html>

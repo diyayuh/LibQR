@@ -91,6 +91,13 @@ if ($blocked) {
         }
     }
 }
+$dialog = ($_GET['view'] ?? '') === 'dialog';
+if ($dialog) {
+    header('Content-Type: text/html; charset=UTF-8');
+    header('X-Student-Dialog: 1');
+    require __DIR__ . '/../includes/delete_student_form.php';
+    exit;
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -99,29 +106,15 @@ if ($blocked) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Delete Student | VSU QRLibrary</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/library-theme.css">
+    <?php require __DIR__ . '/../includes/library_styles.php'; ?>
 </head>
-<body class="library-theme library-shell">
+<body class="library-theme library-shell admin-action-buttons">
 <?php require __DIR__ . '/../includes/library_navigation.php'; ?>
 <main class="container py-4">
     <section class="card mx-auto" style="max-width: 36rem">
         <div class="card-body p-3 p-md-4">
             <h1 class="h3 mb-3">Delete Student</h1>
-            <p><strong><?= escape($student['first_name'] . ' ' . $student['last_name']) ?></strong>
-                (<?= escape($student['school_id']) ?>)</p>
-            <?php if ($error !== ''): ?>
-                <div class="alert alert-danger" role="alert"><?= escape($error) ?></div>
-            <?php endif; ?>
-            <?php if (!$blocked): ?>
-                <p>This permanently deletes the student profile<?= $student['user_id'] !== null ? ' and its login account' : '' ?>.</p>
-                <form method="post" action="delete_student.php?id=<?= $id ?>" class="d-flex flex-wrap gap-2">
-                    <input type="hidden" name="csrf_token" value="<?= escape(generateCSRFToken()) ?>">
-                    <button class="btn btn-danger" type="submit">Delete student</button>
-                    <a class="btn btn-outline-secondary" href="students.php">Cancel</a>
-                </form>
-            <?php else: ?>
-                <a class="btn btn-outline-secondary" href="students.php">Return to Student Management</a>
-            <?php endif; ?>
+            <?php require __DIR__ . '/../includes/delete_student_form.php'; ?>
         </div>
     </section>
 </main>

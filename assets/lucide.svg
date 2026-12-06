@@ -107,4 +107,15 @@
     <path d="M18 6 6 18" />
     <path d="m6 6 12 12" />
   </symbol>
+  <symbol id="book-down" viewBox="0 0 24 24">
+    <path d="M12 13V7" />
+    <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" />
+    <path d="m9 10 3 3 3-3" />
+  </symbol>
+  <symbol id="chevron-down" viewBox="0 0 24 24">
+    <path d="m6 9 6 6 6-6" />
+  </symbol>
+  <symbol id="bell" viewBox="0 0 24 24">
+    <path d="M10 20a2 2 0 0 0 4 0M18 8a6 6 0 1 0-12 0c0 6-3 7-3 9h18c0-2-3-3-3-9" />
+  </symbol>
 </svg>

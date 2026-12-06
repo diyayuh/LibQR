@@ -113,10 +113,10 @@ if (($_GET['view'] ?? '') === 'rows') {
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
-    <link rel="stylesheet" href="../assets/library-theme.css">
+    <?php require __DIR__ . '/../includes/library_styles.php'; ?>
 </head>
 
-<body class="library-theme library-shell">
+<body class="library-theme library-shell admin-action-buttons">
 
 <?php require __DIR__ . '/../includes/library_navigation.php'; ?>
 
@@ -201,9 +201,9 @@ if (($_GET['view'] ?? '') === 'rows') {
 
                     <div class="table-responsive" id="book-results" tabindex="0" role="region" aria-label="Registered books" aria-busy="false">
 
-                        <table class="table table-hover align-middle">
+                        <table class="table table-hover align-middle book-records-table">
 
-                            <thead class="table-light">
+                            <thead class="table-light text-center">
 
                                 <tr>
                                     <th>ISBN</th>

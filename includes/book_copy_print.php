@@ -20,7 +20,7 @@ foreach ($printRecords as $copy) {
     <link rel="stylesheet" href="../assets/library-theme.css">
     <link rel="stylesheet" href="../assets/book-copy-labels.css">
 </head>
-<body class="library-theme">
+<body class="library-theme admin-action-buttons">
 <main class="container py-4">
     <header class="copy-print-controls mb-4">
         <h1 class="h2">QR Label Preview</h1>

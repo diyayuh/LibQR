@@ -115,8 +115,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     unset($_SESSION['verify_email_csrf']);
                     unset($_SESSION['verified_registration_user_id']);
 
-                    // Redirect directly to Student Dashboard.
-                    header('Location: /vsuQrLib/student/dashboard.php');
+                    // Redirect to Student Dashboard.
+                    header('Location: ../student/dashboard.php', true, 303);
                     exit;
                 }
 
@@ -141,6 +141,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
+
     <link rel="stylesheet" href="../assets/library-theme.css">
 </head>
 

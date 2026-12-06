@@ -1,0 +1,36 @@
+.report-print-university {
+    display: none;
+}
+
+.report-metadata {
+    font-size: .875rem;
+    overflow-wrap: anywhere;
+}
+
+.report-metadata div {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: .5rem;
+}
+
+.report-metadata dd {
+    margin-bottom: .2rem;
+}
+
+.report-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.5rem;
+    padding: .65rem .8rem;
+    border: 1px solid #dbe7e0;
+    border-radius: .5rem;
+    background: #fff;
+}
+
+.report-summary strong {
+    font-variant-numeric: tabular-nums;
+}
+
+.report-table td {
+    overflow-wrap: anywhere;
+}

@@ -529,7 +529,7 @@ $csrfToken = generateCSRFToken();
         <!-- UNIVERSITY FOOTER -->
 
         <div class="login-footer">
-            Visayas State University – Isabel
+            Visayas State University Isabel
         </div>
 
     </div>

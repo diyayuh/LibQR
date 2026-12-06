@@ -1,5 +1,20 @@
 <?php
 
+require_once __DIR__ . '/notifications.php';
+
+const CIRCULATION_OVERDUE_SQL = "b.status = 'Borrowed' AND b.due_date < CURDATE() AND r.return_id IS NULL";
+const CIRCULATION_DISPLAY_STATUS_SQL = "CASE WHEN r.return_id IS NOT NULL THEN 'Returned' WHEN "
+    . CIRCULATION_OVERDUE_SQL . " THEN 'Overdue' ELSE b.status END";
+const CIRCULATION_RETURN_STATUS_SQL = "CASE WHEN r.return_id IS NOT NULL THEN 'Returned'
+    WHEN b.status = 'Borrowed' THEN 'Outstanding' ELSE 'Return record missing' END";
+
+function circulationSearch(array $fields, string $text, array &$params): string
+{
+    $pattern = '%' . strtr($text, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+    array_push($params, ...array_fill(0, count($fields), $pattern));
+    return '(' . implode(' OR ', array_map(static fn($field) => "$field LIKE ? ESCAPE '!'", $fields)) . ')';
+}
+
 function circulationDate(mixed $value): ?string
 {
     if (!is_string($value) || !preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', $value)) {
@@ -69,13 +84,16 @@ function openCopyLoans(PDO $pdo, int $copyId, bool $lock = false): array
 
 function circulationRecords(PDO $pdo, array $filters, int $limit = 51, int $offset = 0): array
 {
+    $displayStatus = CIRCULATION_DISPLAY_STATUS_SQL;
     $sql = "SELECT b.borrowing_id, b.borrow_date, b.due_date, b.status AS loan_status,
+            $displayStatus AS display_status,
             s.school_id, s.first_name, s.last_name,
-            bk.title, bk.author, bk.isbn, bc.copy_id, bc.accession_number, bc.status AS copy_status,
+            bk.title, bk.author, bk.isbn, c.category_name, bc.copy_id, bc.accession_number, bc.status AS copy_status,
             r.return_id, r.return_date, r.remarks, u.username AS returned_by
         FROM borrowings b INNER JOIN students s ON s.student_id = b.student_id
         INNER JOIN book_copies bc ON bc.copy_id = b.copy_id
         INNER JOIN books bk ON bk.book_id = bc.book_id
+        LEFT JOIN categories c ON c.category_id = bk.category_id
         LEFT JOIN returns r ON r.borrowing_id = b.borrowing_id
         LEFT JOIN users u ON u.user_id = r.processed_by";
     $where = [];
@@ -87,9 +105,11 @@ function circulationRecords(PDO $pdo, array $filters, int $limit = 51, int $offs
     if (($filters['search'] ?? '') !== '') {
         $fields = ['s.school_id', "CONCAT_WS(' ', s.first_name, s.last_name)", "CONCAT_WS(' ', s.last_name, s.first_name)",
             'bk.title', 'bk.isbn', 'bc.accession_number', 'bc.qr_code', 'CAST(bc.copy_id AS CHAR)'];
-        $pattern = '%' . strtr($filters['search'], ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
-        $where[] = '(' . implode(' OR ', array_map(static fn($field) => "$field LIKE ? ESCAPE '!'", $fields)) . ')';
-        array_push($params, ...array_fill(0, count($fields), $pattern));
+        if (!empty($filters['search_return_fields'])) {
+            array_push($fields, 'CAST(r.return_id AS CHAR)', 'CAST(b.borrowing_id AS CHAR)',
+                'CAST(r.return_date AS CHAR)', CIRCULATION_RETURN_STATUS_SQL);
+        }
+        $where[] = circulationSearch($fields, $filters['search'], $params);
     }
     if (($filters['status'] ?? '') === 'returned') {
         $where[] = 'r.return_id IS NOT NULL';
@@ -106,7 +126,8 @@ function circulationRecords(PDO $pdo, array $filters, int $limit = 51, int $offs
     if ($where) {
         $sql .= ' WHERE ' . implode(' AND ', $where);
     }
-    $sql .= " ORDER BY COALESCE(r.return_date, b.borrow_date) DESC, b.borrowing_id DESC LIMIT $limit OFFSET $offset";
+    $orderDate = ($filters['order'] ?? '') === 'borrow_date' ? 'b.borrow_date' : 'COALESCE(r.return_date, b.borrow_date)';
+    $sql .= " ORDER BY $orderDate DESC, b.borrowing_id DESC LIMIT $limit OFFSET $offset";
     $query = $pdo->prepare($sql);
     $query->execute($params);
     return $query->fetchAll(PDO::FETCH_ASSOC);
@@ -133,6 +154,7 @@ function recordBorrowing(PDO $pdo, int $admin, int $student, int $copy, mixed $b
         }
         $pdo->prepare("INSERT INTO borrowings (student_id, copy_id, processed_by, borrow_date, due_date, status)
             VALUES (?, ?, ?, ?, ?, 'Borrowed')")->execute([$student, $copy, $admin, $borrowDate, $dueDate]);
+        $loan = (int) $pdo->lastInsertId();
         $pdo->prepare("UPDATE book_copies SET status = 'Borrowed' WHERE copy_id = ?")->execute([$copy]);
         $pdo->commit();
     } catch (Throwable $error) {
@@ -141,6 +163,7 @@ function recordBorrowing(PDO $pdo, int $admin, int $student, int $copy, mixed $b
         }
         throw $error;
     }
+    recordCirculationNotification($pdo, $loan, 'BORROWED');
 }
 
 function recordReturn(PDO $pdo, int $admin, int $loan, string $remarks): void
@@ -177,6 +200,7 @@ function recordReturn(PDO $pdo, int $admin, int $loan, string $remarks): void
         }
         throw $error;
     }
+    recordCirculationNotification($pdo, $loan, 'RETURNED');
 }
 
 function circulationText(mixed $value, int $limit): string

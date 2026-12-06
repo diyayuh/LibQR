@@ -38,9 +38,12 @@ $fields = [
     'first_name' => ['First name', 'text', 100],
     'last_name' => ['Last name', 'text', 100],
     'email' => ['Email', 'email', 150],
-    'course' => ['Course / Program', 'text', 100],
 ];
-$values = array_intersect_key($student, $fields + ['year_level' => null]);
+$choices = [
+    'course' => ['Course / Program', 'Select a program', STUDENT_COURSES],
+    'year_level' => ['Year Level', 'Select a year level', STUDENT_YEARS],
+];
+$values = array_intersect_key($student, $fields + $choices);
 $errors = [];
 if ($method === 'POST') {
     foreach ($values as $key => &$value) {
@@ -49,7 +52,7 @@ if ($method === 'POST') {
             $errors[] = 'Submit all fields from the edit form.';
             break;
         }
-        $value = trim($input);
+        $value = isset($choices[$key]) ? $input : trim($input);
     }
     unset($value);
 
@@ -73,8 +76,10 @@ if ($method === 'POST') {
     if ($values['email'] !== '' && $values['email'] !== $student['email'] && !filter_var($values['email'], FILTER_VALIDATE_EMAIL)) {
         $errors[] = 'Enter a valid email address or leave Email blank.';
     }
-    if ($values['year_level'] !== (string) $student['year_level'] && !in_array($values['year_level'], STUDENT_YEARS, true)) {
-        $errors[] = 'Select a valid year level.';
+    foreach ($choices as $key => [$label, , $options]) {
+        if ($values[$key] !== (string) $student[$key] && !in_array($values[$key], $options, true)) {
+            $errors[] = "Select an accepted value for $label.";
+        }
     }
 
     if (!$errors) {
@@ -140,9 +145,12 @@ if ($method === 'POST') {
         }
     }
 }
-$years = STUDENT_YEARS;
-if (!empty($student['year_level']) && !in_array($student['year_level'], $years, true)) {
-    array_unshift($years, $student['year_level']);
+$dialog = ($_GET['view'] ?? '') === 'dialog';
+if ($dialog) {
+    header('Content-Type: text/html; charset=UTF-8');
+    header('X-Student-Dialog: 1');
+    require __DIR__ . '/../includes/edit_student_form.php';
+    exit;
 }
 ?>
 <!DOCTYPE html>
@@ -152,57 +160,15 @@ if (!empty($student['year_level']) && !in_array($student['year_level'], $years, 
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Edit Student | VSU QRLibrary</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/library-theme.css">
+    <?php require __DIR__ . '/../includes/library_styles.php'; ?>
 </head>
-<body class="library-theme library-shell">
+<body class="library-theme library-shell admin-action-buttons">
 <?php require __DIR__ . '/../includes/library_navigation.php'; ?>
 <main class="container py-4">
     <section class="card mx-auto" style="max-width: 48rem">
         <div class="card-body p-3 p-md-4">
             <h1 class="h3 mb-3">Edit Student</h1>
-            <?php if ($student['username'] !== null): ?>
-                <p class="text-muted">Username <strong><?= escape($student['username']) ?></strong></p>
-            <?php endif; ?>
-            <?php if ($errors): ?>
-                <div class="alert alert-danger" role="alert">
-                    <ul class="mb-0">
-                        <?php foreach ($errors as $error): ?>
-                            <li><?= escape($error) ?></li>
-                        <?php endforeach; ?>
-                    </ul>
-                </div>
-            <?php endif; ?>
-            <form method="post" action="edit_student.php?id=<?= $id ?>">
-                <input type="hidden" name="csrf_token" value="<?= escape(generateCSRFToken()) ?>">
-                <div class="row g-3">
-                    <?php foreach ($fields as $key => [$label, $inputType, $limit]): ?>
-                        <div class="col-12 col-md-6">
-                            <label class="form-label" for="<?= $key ?>"><?= $label ?></label>
-                            <input class="form-control" id="<?= $key ?>" name="<?= $key ?>"
-                                   type="<?= $inputType ?>" maxlength="<?= $limit ?>"
-                                   value="<?= escape($values[$key]) ?>"
-                                   <?= in_array($key, ['school_id', 'first_name', 'last_name'], true) ? 'required' : '' ?>>
-                        </div>
-                    <?php endforeach; ?>
-                    <div class="col-12 col-md-6">
-                        <label class="form-label" for="year_level">Year Level</label>
-                        <select class="form-select" name="year_level" id="year_level">
-                            <?php if (empty($student['year_level'])): ?>
-                                <option value="">Select a year level</option>
-                            <?php endif; ?>
-                            <?php foreach ($years as $year): ?>
-                                <option value="<?= escape($year) ?>" <?= $values['year_level'] === $year ? 'selected' : '' ?>>
-                                    <?= escape($year) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                </div>
-                <div class="d-flex flex-wrap gap-2 mt-4">
-                    <button class="btn btn-primary" type="submit">Save changes</button>
-                    <a class="btn btn-outline-secondary" href="students.php">Cancel</a>
-                </div>
-            </form>
+            <?php require __DIR__ . '/../includes/edit_student_form.php'; ?>
         </div>
     </section>
 </main>

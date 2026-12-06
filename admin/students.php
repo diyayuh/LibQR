@@ -9,7 +9,7 @@ if ($_SESSION['role'] !== 'Admin') {
 }
 
 // Search and messages
-$search = trim($_GET['search'] ?? '');
+$search = is_string($_GET['search'] ?? null) ? trim($_GET['search']) : '';
 
 $success = '';
 
@@ -41,22 +41,27 @@ $params = [];
 
 if ($search !== '') {
     $sql .= "
-        WHERE s.school_id LIKE :search
-        OR s.first_name LIKE :search
-        OR s.last_name LIKE :search
-        OR s.email LIKE :search
-        OR u.username LIKE :search
+        WHERE s.school_id LIKE ?
+        OR CONCAT_WS(' ', s.first_name, s.last_name) LIKE ?
+        OR s.email LIKE ?
+        OR u.username LIKE ?
     ";
 
-    $params['search'] = "%{$search}%";
+    $params = array_fill(0, 4, "%{$search}%");
 }
 
-$sql .= " ORDER BY s.last_name ASC, s.first_name ASC";
+$sql .= " ORDER BY s.last_name ASC, s.first_name ASC, s.student_id ASC";
 
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 
 $students = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+if (($_GET['view'] ?? '') === 'rows') {
+    header('Content-Type: text/html; charset=UTF-8');
+    require __DIR__ . '/../includes/student_rows.php';
+    exit;
+}
 
 ?>
 
@@ -71,53 +76,45 @@ $students = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
-    <link rel="stylesheet" href="../assets/library-theme.css">
+    <?php require __DIR__ . '/../includes/library_styles.php'; ?>
 </head>
 
-<body class="library-theme library-shell">
+<body class="library-theme library-shell admin-action-buttons">
 
 <?php require __DIR__ . '/../includes/library_navigation.php'; ?>
 
-<div class="container py-5">
+<main class="container py-4">
 
     <!-- Page Header -->
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <header class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
 
         <div>
-            <h2>Student Management</h2>
+            <h1 class="h2 mb-1">Student Management</h1>
 
-            <p class="text-muted mb-0">
+            <p class="small text-muted mb-0">
                 View and manage registered library students.
             </p>
         </div>
 
-        <a href="dashboard.php" class="btn btn-outline-secondary">
-            Back to Dashboard
-        </a>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-primary" href="bulk_import.php?type=students">Bulk Import</a>
+            <a href="add_student.php" class="btn btn-primary" data-student-dialog="Add Student" aria-haspopup="dialog">
+                + Add Student
+            </a>
+        </div>
 
-    </div>
+    </header>
 
     <!-- Student Table -->
-    <div class="card shadow-sm">
+    <section class="card shadow-sm" aria-labelledby="student-list-heading">
 
-        <div class="card-header bg-white">
+        <div class="card-header">
 
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-
-                <h5 class="mb-0">Registered Students</h5>
-
-                <div class="d-flex flex-wrap gap-2">
-                    <a class="btn btn-outline-primary" href="bulk_import.php?type=students">Bulk Import</a>
-                    <a href="add_student.php" class="btn btn-primary">
-                        + Add Student
-                    </a>
-                </div>
-
-            </div>
+            <h2 class="h5 mb-0" id="student-list-heading">Registered Students</h2>
 
         </div>
 
-        <div class="card-body">
+        <div class="card-body p-2 p-md-3">
 
             <!-- Success Message -->
             <?php if ($success): ?>
@@ -128,168 +125,83 @@ $students = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
             <?php endif; ?>
 
-            <!-- Search Form -->
-            <form method="GET" class="mb-3">
-
-                <div class="input-group">
-
-                    <input
-                        type="text"
-                        name="search"
-                        class="form-control"
-                        placeholder="Search by student ID, name, email, or username"
-                        value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>"
-                    >
-
-                    <button type="submit" class="btn btn-primary">
-                        Search
-                    </button>
-
-                    <a href="students.php" class="btn btn-outline-secondary">
-                        Reset
-                    </a>
-
-                </div>
-
+            <form method="get" action="students.php" id="student-filters" class="mb-3">
+                <label class="form-label" for="student-search">Search students</label>
+                <input type="search" class="form-control" name="search" id="student-search"
+                       placeholder="Student ID, name, email, or username"
+                       value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>">
             </form>
 
+            <p id="student-filter-message" class="text-muted mb-3" role="status">
+                <?= count($students) ?> matching <?= count($students) === 1 ? 'student' : 'students' ?>
+            </p>
+
             <!-- Students Table -->
-            <div class="student-records">
+            <div class="table-responsive" id="student-results" aria-busy="false"
+                 tabindex="0" role="region" aria-labelledby="student-list-heading">
 
-                <table class="table table-bordered table-hover align-middle student-records-table" role="table" aria-label="Registered students">
+                <table class="table table-bordered table-hover align-middle mb-0 student-records-table" role="table" aria-label="Registered students">
 
-                    <thead class="table-light" role="rowgroup">
+                    <thead role="rowgroup">
 
                         <tr role="row">
-                            <th scope="col" role="columnheader">Student ID</th>
+                            <th scope="col" role="columnheader" class="text-center">Student ID</th>
                             <th scope="col" role="columnheader">Full Name</th>
                             <th scope="col" role="columnheader">Email</th>
                             <th scope="col" role="columnheader">Course</th>
                             <th scope="col" role="columnheader">Year Level</th>
                             <th scope="col" role="columnheader">Username</th>
                             <th scope="col" role="columnheader">Account Status</th>
-                            <th scope="col" role="columnheader">Actions</th>
+                            <th scope="col" role="columnheader" class="text-center">Actions</th>
                         </tr>
 
                     </thead>
 
-                    <tbody role="rowgroup">
-
-                        <?php if (count($students) > 0): ?>
-
-                            <?php foreach ($students as $student): ?>
-
-                                <tr role="row">
-
-                                    <td role="cell">
-                                        <span class="student-records-label" aria-hidden="true">Student ID</span>
-                                        <div class="student-records-value">
-                                            <?= htmlspecialchars($student['school_id'], ENT_QUOTES, 'UTF-8') ?>
-                                        </div>
-                                    </td>
-
-                                    <td role="cell">
-                                        <span class="student-records-label" aria-hidden="true">Full Name</span>
-                                        <div class="student-records-value">
-                                            <?= htmlspecialchars(
-                                                $student['first_name'] . ' ' . $student['last_name'],
-                                                ENT_QUOTES,
-                                                'UTF-8'
-                                            ) ?>
-                                        </div>
-                                    </td>
-
-                                    <td role="cell">
-                                        <span class="student-records-label" aria-hidden="true">Email</span>
-                                        <div class="student-records-value">
-                                            <?= htmlspecialchars($student['email'] ?? '', ENT_QUOTES, 'UTF-8') ?>
-                                        </div>
-                                    </td>
-
-                                    <td role="cell">
-                                        <span class="student-records-label" aria-hidden="true">Course</span>
-                                        <div class="student-records-value">
-                                            <?= htmlspecialchars($student['course'] ?? '', ENT_QUOTES, 'UTF-8') ?>
-                                        </div>
-                                    </td>
-
-                                    <td role="cell">
-                                        <span class="student-records-label" aria-hidden="true">Year Level</span>
-                                        <div class="student-records-value">
-                                            <?= htmlspecialchars($student['year_level'] ?? '', ENT_QUOTES, 'UTF-8') ?>
-                                        </div>
-                                    </td>
-
-                                    <td role="cell">
-                                        <span class="student-records-label" aria-hidden="true">Username</span>
-                                        <div class="student-records-value">
-                                            <?= htmlspecialchars($student['username'], ENT_QUOTES, 'UTF-8') ?>
-                                        </div>
-                                    </td>
-
-                                    <td role="cell">
-                                        <span class="student-records-label" aria-hidden="true">Account Status</span>
-                                        <div class="student-records-value">
-
-                                            <?php if ((int) $student['is_active'] === 1): ?>
-
-                                                <span class="badge bg-success">
-                                                    Active
-                                                </span>
-
-                                            <?php else: ?>
-
-                                                <span class="badge bg-danger">
-                                                    Inactive
-                                                </span>
-
-                                            <?php endif; ?>
-
-                                        </div>
-                                    </td>
-
-                                    <td role="cell">
-                                        <span class="student-records-label" aria-hidden="true">Actions</span>
-                                        <div class="student-records-value">
-                                            <div class="d-flex flex-wrap gap-2">
-                                                <a href="edit_student.php?id=<?= (int) $student['student_id'] ?>"
-                                                   class="btn btn-sm btn-outline-primary">Edit</a>
-                                                <a href="delete_student.php?id=<?= (int) $student['student_id'] ?>"
-                                                   class="btn btn-sm btn-outline-danger">Delete</a>
-                                            </div>
-                                        </div>
-                                    </td>
-
-                                </tr>
-
-                            <?php endforeach; ?>
-
-                        <?php else: ?>
-
-                            <tr role="row">
-                                <td role="cell" colspan="8" class="text-center text-muted py-4">
-                                    No student records found.
-                                </td>
-                            </tr>
-
-                        <?php endif; ?>
-
+                    <tbody id="student-rows" role="rowgroup">
+                        <?php require __DIR__ . '/../includes/student_rows.php'; ?>
                     </tbody>
 
                 </table>
 
             </div>
 
-            <!-- Total Students -->
-            <p class="text-muted mb-0">
-                Total registered students: <?= count($students) ?>
-            </p>
-
         </div>
 
-    </div>
+    </section>
 
+</main>
+
+<div class="modal fade" id="student-action-dialog" tabindex="-1" aria-labelledby="student-action-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="student-action-title"></h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">
+                    <svg class="library-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#x"></use></svg>
+                </button>
+            </div>
+            <div class="modal-body" id="student-action-body"></div>
+        </div>
+    </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+<script src="../assets/student-registration.js" defer></script>
+<script src="../assets/student-actions.js" defer></script>
+<script src="../assets/library-live-filter.js"></script>
+<script>
+const studentRows = document.getElementById('student-rows');
+bindLibraryLiveFilter({
+    form: document.getElementById('student-filters'),
+    search: document.getElementById('student-search'),
+    rows: studentRows,
+    results: document.getElementById('student-results'),
+    message: document.getElementById('student-filter-message'),
+    countRows: () => {
+        const count = studentRows.querySelectorAll('[data-student-result]').length;
+        return count + (count === 1 ? ' matching student' : ' matching students');
+    },
+});
+</script>
 </body>
 </html>

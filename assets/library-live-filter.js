@@ -1,4 +1,4 @@
-function bindLibraryLiveFilter({ form, search, filter, rows, results, message, countRows, onUpdate = () => {} }) {
+function bindLibraryLiveFilter({ form, search, filter, filters = filter ? [filter] : [], rows, results, message, countRows, onUpdate = () => {} }) {
     let timer;
     let request;
 
@@ -6,7 +6,9 @@ function bindLibraryLiveFilter({ form, search, filter, rows, results, message, c
         const url = new URL(form.action);
         const text = search.value.trim();
         if (text) url.searchParams.set(search.name, text);
-        if (filter.value) url.searchParams.set(filter.name, filter.value);
+        for (const control of filters) {
+            if (control.value) url.searchParams.set(control.name, control.value);
+        }
         return url;
     }
 
@@ -36,6 +38,7 @@ function bindLibraryLiveFilter({ form, search, filter, rows, results, message, c
             rows.innerHTML = html;
             message.textContent = countRows();
             window.history.replaceState(null, '', url);
+            rows.dispatchEvent(new CustomEvent('library:results-updated', { bubbles: true }));
         } catch (error) {
             if (error.name === 'AbortError' || request !== controller) return;
             message.textContent = 'Could not update the results. Change a filter to try again.';
@@ -58,7 +61,9 @@ function bindLibraryLiveFilter({ form, search, filter, rows, results, message, c
     }
 
     search.addEventListener('input', () => refresh(250));
-    filter.addEventListener('change', () => refresh());
+    for (const control of filters) {
+        control.addEventListener('change', () => refresh());
+    }
     form.addEventListener('submit', event => {
         event.preventDefault();
         refresh();

@@ -1,8 +1,8 @@
-
 <?php
 
 require_once __DIR__ . '/../includes/auth_check.php';
 require_once __DIR__ . '/../includes/csrf.php';
+require_once __DIR__ . '/../includes/account_password.php';
 require_once __DIR__ . '/../config/database.php';
 
 if ($_SESSION['role'] !== 'Student') {
@@ -33,21 +33,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' &&
     $confirmPassword = $_POST['confirm_password'] ?? '';
 
     // Validate password fields
-    if ($newPassword === '' || $confirmPassword === '') {
+    if (!is_string($newPassword) || !is_string($confirmPassword) || $newPassword === '' || $confirmPassword === '') {
         $passwordError = 'Please complete both password fields.';
     } elseif ($newPassword !== $confirmPassword) {
         $passwordError = 'Passwords do not match.';
-    } elseif (strlen($newPassword) < 8) {
-        $passwordError = 'Password must contain at least 8 characters.';
-    } elseif (!preg_match('/[A-Z]/', $newPassword)) {
-        $passwordError = 'Password must contain at least one uppercase letter.';
-    } elseif (!preg_match('/[a-z]/', $newPassword)) {
-        $passwordError = 'Password must contain at least one lowercase letter.';
-    } elseif (!preg_match('/[0-9]/', $newPassword)) {
-        $passwordError = 'Password must contain at least one number.';
-    } elseif (!preg_match('/[^a-zA-Z0-9]/', $newPassword)) {
-        $passwordError = 'Password must contain at least one special character.';
     } else {
+        $passwordError = libraryPasswordError($newPassword);
+    }
+
+    if ($passwordError === '') {
 
         // Hash the new password
         $hashedPassword = password_hash($newPassword, PASSWORD_DEFAULT);
@@ -155,12 +149,15 @@ $overdueCount = $stmt->fetchColumn();
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
-    <link rel="stylesheet" href="../assets/library-theme.css">
+    <?php require __DIR__ . '/../includes/library_styles.php'; ?>
 </head>
 
 <body class="library-theme library-shell">
 
-<?php require __DIR__ . '/../includes/library_navigation.php'; ?>
+<?php
+$studentDashboardProfile = $student;
+require __DIR__ . '/../includes/library_navigation.php';
+?>
 
 <div class="container py-5">
 
@@ -176,38 +173,10 @@ $overdueCount = $stmt->fetchColumn();
         </div>
     <?php endif; ?>
 
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-body">
-
-            <h5 class="fw-bold">Student Information</h5>
-
-            <p class="mb-1">
-                <strong>Name:</strong>
-                <?= htmlspecialchars($student['first_name'] . ' ' . $student['last_name'], ENT_QUOTES, 'UTF-8') ?>
-            </p>
-
-            <p class="mb-1">
-                <strong>School ID:</strong>
-                <?= htmlspecialchars($student['school_id'], ENT_QUOTES, 'UTF-8') ?>
-            </p>
-
-            <p class="mb-1">
-                <strong>Course:</strong>
-                <?= htmlspecialchars($student['course'], ENT_QUOTES, 'UTF-8') ?>
-            </p>
-
-            <p class="mb-0">
-                <strong>Year Level:</strong>
-                <?= htmlspecialchars($student['year_level'], ENT_QUOTES, 'UTF-8') ?>
-            </p>
-
-        </div>
-    </div>
-
     <div class="row g-3 mb-4">
 
         <div class="col-md-6">
-            <div class="card border-0 shadow-sm">
+            <div class="card dashboard-summary-card border-0 shadow-sm">
                 <div class="card-body">
                     <h6 class="text-muted">Currently Borrowed</h6>
                     <h2 class="fw-bold"><?= $borrowedCount ?></h2>
@@ -216,7 +185,7 @@ $overdueCount = $stmt->fetchColumn();
         </div>
 
         <div class="col-md-6">
-            <div class="card border-0 shadow-sm">
+            <div class="card dashboard-summary-card border-0 shadow-sm">
                 <div class="card-body">
                     <h6 class="text-muted">Overdue Books</h6>
                     <h2 class="fw-bold text-danger"><?= $overdueCount ?></h2>

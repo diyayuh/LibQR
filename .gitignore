@@ -25,3 +25,4 @@ Thumbs.db
 *.bak
 /config/database.php
 /config/mail.php
+/config/smtp-ca.local.pem

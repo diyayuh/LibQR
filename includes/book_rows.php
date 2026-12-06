@@ -30,7 +30,7 @@
                                                 </span>
                                             </td>
                                             <td>
-                                                <div class="d-flex flex-wrap gap-2">
+                                                <div class="d-flex flex-wrap flex-sm-nowrap gap-2 record-edit-delete">
                                                     <a class="btn btn-sm btn-outline-primary" href="edit_book.php?id=<?= (int) $book['book_id'] ?>">Edit</a>
                                                     <a class="btn btn-sm btn-outline-danger" href="delete_book.php?id=<?= (int) $book['book_id'] ?>">Delete</a>
                                                 </div>
