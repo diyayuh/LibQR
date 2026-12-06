@@ -45,6 +45,10 @@
     sidebar.addEventListener('click', (event) => {
         if (drawerOpen && event.target.closest('a[href]')) closeDrawer();
     });
+    sidebar.querySelector('[data-sidebar-logout]')?.addEventListener('click', () => {
+        if (drawerOpen) closeDrawer();
+        document.getElementById('admin-logout').showModal();
+    });
 
     document.addEventListener('keydown', (event) => {
         if (!drawerOpen) return;

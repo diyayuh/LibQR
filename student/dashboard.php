@@ -218,6 +218,15 @@ require __DIR__ . '/../includes/library_navigation.php';
 
 </div>
 
+<footer class="container pb-4">
+    <div class="library-policy-footer small text-body-secondary">
+        <span>&copy; <?= date('Y') ?> Visayas State University Isabel</span>
+        <nav class="d-flex flex-wrap gap-3" aria-label="Library policies">
+            <?php require __DIR__ . '/../includes/library_policy_links.php'; ?>
+        </nav>
+    </div>
+</footer>
+
 <!-- Mandatory Password Change Modal -->
 <?php if (!empty($_SESSION['must_change_password'])): ?>
 

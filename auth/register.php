@@ -4,13 +4,12 @@ require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../includes/csrf.php';
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/student_options.php';
-require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/../config/mail.php';
 
 $error = '';
 $success = '';
 
 $csrfToken = generateCSRFToken();
+$policyAgreement = ($_POST['policy_agreement'] ?? '') === '1';
 
 // Available courses
 $courses = STUDENT_COURSES;
@@ -30,8 +29,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $yearLevel = trim($_POST['year_level'] ?? '');
     $username = trim($_POST['username'] ?? '');
 
+    if (!$policyAgreement) {
+        $error = 'Agree to the Terms of Use and acknowledge the Privacy Policy to continue.';
+    }
+
     // Validate required fields
-    if (
+    elseif (
         $schoolId === '' ||
         $firstName === '' ||
         $lastName === '' ||
@@ -77,6 +80,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     else {
+
+        require_once __DIR__ . '/../config/database.php';
+        require_once __DIR__ . '/../config/mail.php';
 
         try {
 
@@ -388,6 +394,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     3–50 characters. Letters, numbers, dots,
                     underscores, and hyphens are allowed.
                 </small>
+            </div>
+
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="policy_agreement" name="policy_agreement"
+                       value="1" required <?= $policyAgreement ? 'checked' : '' ?>>
+                <label class="form-check-label" for="policy_agreement">
+                    I have read and agree to the <a href="../terms_of_use.php?from=register" target="_blank" rel="noopener">Terms of Use</a>
+                    and acknowledge the <a href="../privacy_policy.php?from=register" target="_blank" rel="noopener">Privacy Policy</a>
+                    (both open in a new tab).
+                </label>
             </div>
 
             <button type="submit" class="btn btn-primary w-100">

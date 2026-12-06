@@ -530,6 +530,9 @@ $csrfToken = generateCSRFToken();
 
         <div class="login-footer">
             Visayas State University Isabel
+            <nav class="d-flex flex-wrap justify-content-center gap-3 mt-2" aria-label="Library policies">
+                <?php require __DIR__ . '/../includes/library_policy_links.php'; ?>
+            </nav>
         </div>
 
     </div>

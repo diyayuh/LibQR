@@ -65,6 +65,25 @@ $menuSections = $isAdmin ? [
         <?php endforeach; ?>
     </nav>
 
+    <?php if ($isAdmin): ?>
+        <div class="library-sidebar-secondary">
+            <nav aria-label="Library policies">
+                <a href="../privacy_policy.php">
+                    <svg class="library-icon" aria-hidden="true"><use href="../assets/lucide.svg#shield-check"></use></svg>
+                    <span>Privacy Policy</span>
+                </a>
+                <a href="../terms_of_use.php">
+                    <svg class="library-icon" aria-hidden="true"><use href="../assets/lucide.svg#file-text"></use></svg>
+                    <span>Terms of Use</span>
+                </a>
+            </nav>
+            <button type="button" class="library-sidebar-logout" data-sidebar-logout aria-haspopup="dialog">
+                <svg class="library-icon" aria-hidden="true"><use href="../assets/lucide.svg#log-out"></use></svg>
+                <span>Logout</span>
+            </button>
+        </div>
+    <?php endif; ?>
+
     <?php if (!$isAdmin && !empty($librarySidebarOnly)): ?>
     <a href="../actions/logout.php" class="library-logout" title="Logout" aria-label="Logout">
         <svg class="library-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#log-out"></use></svg>

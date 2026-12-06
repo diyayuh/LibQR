@@ -1160,6 +1160,76 @@ body.library-theme::before {
     outline-offset: -2px;
 }
 
+.library-sidebar-secondary {
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, .13);
+}
+
+.library-admin-sidebar .library-sidebar-secondary nav {
+    gap: 0;
+}
+
+.library-sidebar-logout {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    width: 100%;
+    padding: 11px 10px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: #edf5f1;
+    font-size: .9375rem;
+    font-weight: 500;
+    line-height: 1.35;
+}
+
+.library-sidebar-logout:is(:hover, :focus-visible) {
+    background-color: rgba(255, 255, 255, .12);
+}
+
+.library-sidebar-logout:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: -2px;
+}
+
+.library-policy {
+    max-width: 70rem;
+}
+
+.library-policy-toc a {
+    display: block;
+    padding-block: .375rem;
+    text-underline-offset: .18em;
+}
+
+.library-policy-section {
+    scroll-margin-top: 1rem;
+    line-height: 1.65;
+}
+
+.library-policy-section + .library-policy-section {
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--bs-border-color);
+}
+
+.library-policy-section p:last-child {
+    margin-bottom: 0;
+}
+
+.library-policy-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--bs-border-color);
+}
+
 .category-table {
     min-width: 34rem;
 }
