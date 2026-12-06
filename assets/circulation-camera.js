@@ -5,6 +5,7 @@
     const status = document.getElementById('circulation-camera-status');
     const input = document.getElementById('circulation-code');
     const form = document.getElementById('circulation-lookup');
+    const scansStudent = form.dataset.scanTarget === 'student';
     let scanner;
     let starting;
     let running = false;
@@ -21,7 +22,7 @@
 
     start.addEventListener('click', async () => {
         if (!window.Html5Qrcode) {
-            status.textContent = 'Camera scanning is unavailable. Enter the QR code or use the manual return option.';
+            status.textContent = 'Camera scanning is unavailable. Enter the QR code manually.';
             return;
         }
 
@@ -39,12 +40,12 @@
             }, async (text) => {
                 if (submitting) return;
                 if (!text.trim() || text.length > 255) {
-                    status.textContent = 'This label is not a valid book copy QR code.';
+                    status.textContent = 'This is not a valid QR code.';
                     return;
                 }
                 submitting = true;
                 input.value = text;
-                status.textContent = 'QR code detected. Looking up the copy…';
+                status.textContent = scansStudent ? 'Identifying student…' : 'Looking up the book copy…';
                 try {
                     await starting;
                     await stopCamera();
@@ -57,7 +58,7 @@
             running = true;
             if (!submitting) {
                 stop.disabled = false;
-                status.textContent = 'Point the camera at the copy’s QR label.';
+                status.textContent = scansStudent ? 'Point the camera at the Student QR.' : 'Point the camera at the copy’s QR label.';
             }
         } catch {
             reader.hidden = true;

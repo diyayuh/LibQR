@@ -73,12 +73,13 @@ if ($person) {
                         <button class="btn btn-primary" type="submit" name="action" value="confirm"><?= $mode === 'return' ? 'Confirm Return' : 'Confirm Borrowing' ?></button>
                     </div>
                 </form>
-            <?php elseif ($mode === 'borrow' && $students): ?>
+            <?php elseif ($mode === 'borrow' && ($students || $qrSelection)): ?>
                 <form method="post" action="<?= escape($route) ?>">
                     <input type="hidden" name="csrf_token" value="<?= escape($csrf) ?>">
                     <input type="hidden" name="action" value="review_borrow">
                     <input type="hidden" name="copy_id" value="<?= (int) $copy['copy_id'] ?>">
                     <div class="circulation-preview-fields">
+                        <?php if (!$qrSelection): ?>
                         <div class="circulation-preview-student">
                             <label class="form-label" for="circulation-student">Student</label>
                             <select class="form-select" id="circulation-student" name="student_id" required>
@@ -90,6 +91,7 @@ if ($person) {
                                 <?php endforeach; ?>
                             </select>
                         </div>
+                        <?php endif; ?>
                         <div>
                             <label class="form-label" for="borrow-date">Borrowing date</label>
                             <input class="form-control" type="date" id="borrow-date" name="borrow_date" value="<?= escape($borrowDate) ?>" required>

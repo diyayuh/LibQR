@@ -2,7 +2,9 @@
 
 require_once __DIR__ . '/../includes/auth_check.php';
 require_once __DIR__ . '/../includes/csrf.php';
+require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/account_password.php';
+require_once __DIR__ . '/../includes/student_qr.php';
 require_once __DIR__ . '/../config/database.php';
 
 if ($_SESSION['role'] !== 'Student') {
@@ -47,6 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' &&
         $hashedPassword = password_hash($newPassword, PASSWORD_DEFAULT);
 
         try {
+            $pdo->beginTransaction();
             $stmt = $pdo->prepare("
                 UPDATE users
                 SET password = ?,
@@ -62,6 +65,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' &&
             ]);
 
             if ($stmt->rowCount() > 0) {
+                assignStudentQr($pdo, (int) $_SESSION['user_id']);
+                $pdo->commit();
 
                 // Update session restriction
                 $_SESSION['must_change_password'] = 0;
@@ -76,10 +81,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' &&
                 exit;
 
             } else {
+                $pdo->rollBack();
                 $passwordError = 'Unable to update your password. Please try again.';
             }
 
-        } catch (PDOException $e) {
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             $passwordError = 'A database error occurred. Please try again.';
         }
     }
@@ -194,6 +203,10 @@ require __DIR__ . '/../includes/library_navigation.php';
         </div>
 
     </div>
+
+    <?php if (empty($_SESSION['must_change_password'])): ?>
+        <?php require __DIR__ . '/../includes/student_qr_card.php'; ?>
+    <?php endif; ?>
 
     <div class="card border-0 shadow-sm">
         <div class="card-body">
@@ -330,6 +343,9 @@ require __DIR__ . '/../includes/library_navigation.php';
 <?php endif; ?>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<?php if (empty($_SESSION['must_change_password'])): ?>
+    <script src="../assets/student-qr.js" defer></script>
+<?php endif; ?>
 
 <?php if (!empty($_SESSION['must_change_password'])): ?>
 <script>

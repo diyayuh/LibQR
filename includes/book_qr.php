@@ -1,31 +1,14 @@
 <?php
 
-require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/library_qr.php';
 require_once __DIR__ . '/book_creation.php';
-
-use Endroid\QrCode\Builder\Builder;
-use Endroid\QrCode\Encoding\Encoding;
-use Endroid\QrCode\ErrorCorrectionLevel;
-use Endroid\QrCode\Writer\PngWriter;
-
-function buildBookCopyQr(string $qrValue): \Endroid\QrCode\Writer\Result\ResultInterface
-{
-    return Builder::create()
-        ->writer(new PngWriter())
-        ->data($qrValue)
-        ->encoding(new Encoding('UTF-8'))
-        ->errorCorrectionLevel(ErrorCorrectionLevel::High)
-        ->size(300)
-        ->margin(10)
-        ->build();
-}
 
 function saveBookCopyQr(string $directory, int $copyId, string $value, array &$createdFiles): void
 {
     if (!is_dir($directory) && !@mkdir($directory, 0755, true) && !is_dir($directory)) {
         throw new RuntimeException('Cannot create the QR directory.');
     }
-    $png = buildBookCopyQr($value)->getString();
+    $png = buildLibraryQr($value)->getString();
     $path = $directory . DIRECTORY_SEPARATOR . "copy_{$copyId}.png";
     $file = @fopen($path, 'xb');
     if ($file === false) {

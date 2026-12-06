@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../includes/student_qr.php';
 
 // Make sure the student has just registered.
 if (empty($_SESSION['pending_registration_user_id'])) {
@@ -88,14 +89,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 } else {
 
-                    // Email verification successful.
-                    // Remove the verification record.
+                    $pdo->beginTransaction();
+                    // Consume the verification record and assign the QR atomically.
                     $delete = $pdo->prepare("
                         DELETE FROM email_verifications
                         WHERE user_id = ?
+                        AND code_hash = ?
+                        AND attempts < 5
                     ");
 
-                    $delete->execute([$userId]);
+                    $delete->execute([$userId, $verification['code_hash']]);
+                    if ($delete->rowCount() !== 1) {
+                        throw new RuntimeException('Verification record is no longer available.');
+                    }
+                    assignStudentQr($pdo, $userId);
+                    $pdo->commit();
 
                     // Prevent session fixation.
                     session_regenerate_id(true);
@@ -120,9 +128,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     exit;
                 }
 
-            } catch (PDOException $e) {
-
-                error_log('Email verification error: ' . $e->getMessage());
+            } catch (Throwable $e) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                error_log('Email verification failed (code ' . $e->getCode() . ').');
 
                 $error = 'Something went wrong. Please try again.';
             }

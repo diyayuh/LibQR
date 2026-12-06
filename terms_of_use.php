@@ -27,6 +27,7 @@ $policySections = [
     ]],
     'scanning' => ['QR scanning and transaction confirmation', [
         'Keep book-copy QR labels intact. Library staff use the label to look up the specific copy and confirm the transaction in the system. Ask staff to check the copy if its label is missing or unreadable.',
+        'Present your own Student QR when staff use QR identification for borrowing. Keep downloaded or printed copies private. Scanning identifies your account. Library staff confirm the loan separately.',
     ]],
     'prohibited-use' => ['Prohibited activities', [
         'Do not impersonate another user, use another person’s credentials, access records outside your assigned role, bypass access controls, interfere with service, or alter catalog, account, or circulation records without authorization. Do not replace, tamper with, or use a QR label to misidentify a book copy.',

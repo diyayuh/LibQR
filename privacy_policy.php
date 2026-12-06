@@ -25,6 +25,7 @@ $policySections = [
     ]],
     'qr-codes' => ['QR codes', [
         'A QR label represents a book copy. Staff scan the label to look up the copy and confirm the relevant loan or return in VSU QRLibrary. The system links the copy to the student in the circulation record when staff process the loan.',
+        'Each student account also has a separate identification QR code. It contains a random identifier linked to the account. The system stores its lookup hash and an encrypted copy so you can display, download, or print the same QR. Library staff can use it to identify your account when borrowing. Returning a book requires the book copy QR.',
     ]],
     'activity' => ['Activity and notification records', [
         'In-system notifications record events such as borrowing, returns, upcoming due dates, and overdue loans, along with when a notification was created and marked as read. Loan email delivery records can include the recipient address, student name, book title, send status, timestamps, and error details. Application error logs can also record technical details when an operation fails.',

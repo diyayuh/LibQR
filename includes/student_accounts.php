@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/student_qr.php';
 
 function createStudentAccount(PDO $pdo, string $schoolId, string $firstName, string $lastName,
     ?string $email, string $course, string $yearLevel, ?string $storedFirstName = null): string
@@ -91,5 +92,6 @@ function createStudentAccount(PDO $pdo, string $schoolId, string $firstName, str
         $yearLevel
     ]);
 
+    assignStudentQr($pdo, (int) $userId);
     return $username;
 }

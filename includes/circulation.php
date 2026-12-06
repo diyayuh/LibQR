@@ -42,12 +42,14 @@ function borrowingDates(mixed $borrow, mixed $due): array
     return [$borrow, $due];
 }
 
-function circulationStudent(PDO $pdo, int $id, bool $lock = false): ?array
+function circulationStudent(PDO $pdo, int $id, bool $lock = false, ?int $qrUserId = null): ?array
 {
     $query = $pdo->prepare("SELECT s.student_id, s.school_id, s.first_name, s.last_name
         FROM students s INNER JOIN users u ON u.user_id = s.user_id
-        WHERE s.student_id = ? AND u.role = 'Student' AND u.is_active = 1" . ($lock ? ' FOR UPDATE' : ''));
-    $query->execute([$id]);
+        WHERE s.student_id = ? AND u.role = 'Student' AND u.is_active = 1"
+        . ($qrUserId !== null ? ' AND u.user_id = ? AND u.must_change_password = 0' : '')
+        . ($lock ? ' FOR UPDATE' : ''));
+    $query->execute($qrUserId === null ? [$id] : [$id, $qrUserId]);
     return $query->fetch(PDO::FETCH_ASSOC) ?: null;
 }
 
@@ -141,7 +143,8 @@ function lockCirculationCopy(PDO $pdo, int $copyId): ?string
     return is_string($status) ? $status : null;
 }
 
-function recordBorrowing(PDO $pdo, int $admin, int $student, int $copy, mixed $borrowDate, mixed $dueDate): void
+function recordBorrowing(PDO $pdo, int $admin, int $student, int $copy, mixed $borrowDate, mixed $dueDate,
+    ?int $qrUserId = null): void
 {
     [$borrowDate, $dueDate] = borrowingDates($borrowDate, $dueDate);
     $pdo->beginTransaction();
@@ -149,7 +152,7 @@ function recordBorrowing(PDO $pdo, int $admin, int $student, int $copy, mixed $b
         if (lockCirculationCopy($pdo, $copy) !== 'Available' || openCopyLoans($pdo, $copy, true)) {
             throw new DomainException('This book copy is no longer available.');
         }
-        if (!circulationStudent($pdo, $student, true)) {
+        if (!circulationStudent($pdo, $student, true, $qrUserId)) {
             throw new DomainException('Selected student is not active or does not exist.');
         }
         $pdo->prepare("INSERT INTO borrowings (student_id, copy_id, processed_by, borrow_date, due_date, status)
