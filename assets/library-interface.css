@@ -344,6 +344,7 @@
     .dashboard-overview .dashboard-tile .stat-icon {
         border-radius: var(--library-control-radius);
         background: transparent;
+        color: var(--bs-secondary-color);
     }
 
     .library-dashboard-details .card-body:has(> .table-responsive) {
