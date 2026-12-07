@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/management_row_actions.php'; ?>
 <?php if (count($books) > 0): ?>
 
                                     <?php foreach ($books as $book): ?>
@@ -30,10 +31,13 @@
                                                 </span>
                                             </td>
                                             <td>
-                                                <div class="d-flex flex-wrap flex-sm-nowrap gap-2 record-edit-delete">
-                                                    <a class="btn btn-sm btn-outline-primary" href="edit_book.php?id=<?= (int) $book['book_id'] ?>">Edit</a>
-                                                    <a class="btn btn-sm btn-outline-danger" href="delete_book.php?id=<?= (int) $book['book_id'] ?>">Delete</a>
-                                                </div>
+                                                <?php
+                                                $bookId = (int) $book['book_id'];
+                                                renderManagementRowActions("book-actions-$bookId", $book['title'], [
+                                                    ['label' => 'Edit Book', 'icon' => 'edit', 'href' => "edit_book.php?id=$bookId"],
+                                                    ['label' => 'Delete Book', 'icon' => 'delete', 'href' => "delete_book.php?id=$bookId"],
+                                                ]);
+                                                ?>
                                             </td>
                                         </tr>
 

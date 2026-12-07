@@ -1,32 +1,72 @@
-.category-button,
-.category-icon,
-.admin-action-buttons .btn:not(:where(.record-edit-delete, .record-edit-delete *)):not(.btn-link) {
-    border: 1px solid #a7bdb1;
-    border-radius: 8px;
-    background: #fff;
-    color: var(--deep-green);
-    font: inherit;
+﻿.library-theme :is(.btn, .category-button, .category-icon, .management-actions-trigger, .library-menu-toggle,
+    .admin-dialog-close, .circulation-preview-close, .password-toggle, .input-group-password-toggle) {
+    min-height: var(--library-control-height);
+    align-items: center;
+    justify-content: center;
+    gap: .35rem;
+    padding: .45rem .7rem;
+    border: 1px solid transparent;
+    border-radius: var(--library-control-radius);
+    background: transparent;
+    color: var(--library-button-color, var(--deep-green));
+    font-family: inherit;
+    font-size: var(--library-body-size);
+    font-weight: 550;
+    line-height: 1.35;
+    text-decoration: none;
+    box-shadow: none;
+    transition: background-color var(--glass-interaction-duration) ease, color var(--glass-interaction-duration) ease,
+        scale var(--glass-interaction-duration) ease;
+}
+
+.library-theme :is(.btn, .category-button, .category-icon, .management-actions-trigger, .admin-dialog-close,
+    .circulation-preview-close, .password-toggle, .input-group-password-toggle) {
+    display: inline-flex;
+}
+
+.library-theme :is(.btn, .category-button) .library-icon {
+    flex-shrink: 0;
+}
+
+.library-theme :is(.btn-primary, .btn-success, .category-primary, .login-btn) {
+    --library-button-color: var(--forest-green);
     font-weight: 600;
 }
 
-.category-button,
-.admin-action-buttons .btn:not(:where(.record-edit-delete, .record-edit-delete *)):not(.btn-link) {
-    min-height: 36px;
-    padding: 6px 11px;
+.library-theme :is(.btn-danger, .btn-outline-danger, .category-danger, .category-delete) {
+    --library-button-color: var(--library-danger);
+    --library-button-hover: var(--library-danger-hover);
+    --library-button-pressed: #f3dcda;
 }
 
-.category-icon {
-    display: inline-grid;
-    width: 32px;
-    height: 32px;
-    place-items: center;
+.library-theme :is(.btn-secondary, .btn-outline-secondary, .btn-link) {
+    --library-button-color: var(--text-muted);
+}
+
+.library-theme :is(.btn-sm, .category-icon, .management-actions-trigger) {
+    min-height: 2.125rem;
+    padding: .3rem .55rem;
+    font-size: var(--library-support-size);
+}
+
+.library-theme :is(.category-icon, .management-actions-trigger, .library-menu-toggle, .admin-dialog-close,
+    .circulation-preview-close, .password-toggle, .input-group-password-toggle) {
+    box-sizing: border-box;
+    flex-shrink: 0;
+    width: var(--library-control-height);
+    height: var(--library-control-height);
+    min-height: 0;
     padding: 0;
-    border-color: transparent;
 }
 
-.category-icon svg {
-    width: 16px;
-    height: 16px;
+.library-theme :is(.category-icon, .management-actions-trigger) {
+    width: 2.25rem;
+    height: 2.25rem;
+}
+
+.library-theme .category-icon svg {
+    width: 1rem;
+    height: 1rem;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.75;
@@ -34,69 +74,62 @@
     stroke-linejoin: round;
 }
 
-.category-button:hover,
-.category-icon:hover,
-.admin-action-buttons .btn:not(:where(.record-edit-delete, .record-edit-delete *)):not(.btn-link):is(:hover, :active, :focus-visible) {
-    background: #e9f2ec;
+@media (hover: hover) {
+    .library-theme :is(.btn, .category-button, .category-icon, .management-actions-trigger, .library-menu-toggle,
+        .admin-dialog-close, .circulation-preview-close, .password-toggle, .input-group-password-toggle):not(
+        :disabled, .disabled, [aria-disabled="true"]):hover {
+        background: var(--library-button-hover, var(--library-hover));
+        border-color: transparent;
+        color: var(--library-button-color, var(--deep-green));
+        box-shadow: none;
+    }
 }
 
-.category-primary,
-.category-primary:hover,
-.admin-action-buttons .btn:not(:where(.record-edit-delete, .record-edit-delete *)).btn-primary {
-    border-color: var(--forest-green);
-    background: var(--forest-green);
-    color: #fff;
-}
-
-.category-primary:hover,
-.admin-action-buttons .btn:not(:where(.record-edit-delete, .record-edit-delete *)).btn-primary:is(:hover, :active, :focus-visible) {
-    background: var(--deep-green);
-}
-
-.category-delete {
-    color: #9c332d;
-}
-
-.category-icon[aria-disabled="true"] {
-    background: transparent;
-    color: #62776c;
-    cursor: not-allowed;
-}
-
-.category-danger,
-.category-danger:hover,
-.admin-action-buttons .btn:not(:where(.record-edit-delete, .record-edit-delete *)).btn-danger {
-    border-color: #9c332d;
-    background: #9c332d;
-    color: #fff;
-}
-
-.category-danger:hover,
-.admin-action-buttons .btn:not(:where(.record-edit-delete, .record-edit-delete *)).btn-danger:is(:hover, :active, :focus-visible) {
-    background: #7e2722;
-}
-
-.admin-action-buttons .btn:not(:where(.record-edit-delete, .record-edit-delete *)):not(.btn-link) {
-    font-size: .875rem;
-    line-height: 1.5;
-    text-decoration: none;
-}
-
-.admin-action-buttons .btn:not(:where(.record-edit-delete, .record-edit-delete *)):disabled {
-    opacity: .65;
-}
-
-.admin-action-buttons .btn:not(:where(.record-edit-delete, .record-edit-delete *)):active {
+.library-theme :is(.btn, .category-button, .category-icon, .management-actions-trigger, .library-menu-toggle,
+    .admin-dialog-close, .circulation-preview-close, .password-toggle, .input-group-password-toggle):not(
+    :disabled, .disabled, [aria-disabled="true"]):active {
+    background: var(--library-button-pressed, var(--library-pressed));
+    border-color: transparent;
+    color: var(--library-button-color, var(--deep-green));
     box-shadow: none;
+    scale: .98;
 }
 
-.admin-action-buttons :is(.btn, .category-icon):not(:where(.record-edit-delete, .record-edit-delete *)):focus-visible {
-    outline: 2px solid #8c671f;
+.library-theme :is(.btn, .category-button, .category-icon, .management-actions-trigger, .library-menu-toggle,
+    .admin-dialog-close, .circulation-preview-close, .password-toggle, .input-group-password-toggle):focus-visible {
+    outline: 2px solid var(--library-focus);
     outline-offset: 2px;
+}
+
+.library-theme :is(.btn, .category-button, .category-icon, .management-actions-trigger):is(
+    :disabled, .disabled, [aria-disabled="true"]) {
+    background: transparent;
+    border-color: transparent;
+    color: var(--text-muted);
+    opacity: .58;
     box-shadow: none;
 }
 
-a.category-icon {
-    text-decoration: none;
-    vertical-align: middle;
+@media (pointer: coarse) {
+    .library-theme :is(.btn, .category-button, .category-icon, .management-actions-trigger, .library-menu-toggle,
+        .admin-dialog-close, .circulation-preview-close, .password-toggle, .input-group-password-toggle) {
+        min-height: var(--library-touch-height);
+    }
+
+    .library-theme :is(.category-icon, .management-actions-trigger, .library-menu-toggle, .admin-dialog-close,
+        .circulation-preview-close, .password-toggle, .input-group-password-toggle) {
+        width: var(--library-touch-height);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .library-theme :is(.btn, .category-button, .category-icon, .management-actions-trigger, .library-menu-toggle,
+        .admin-dialog-close, .circulation-preview-close, .password-toggle, .input-group-password-toggle) {
+        transition: none;
+    }
+
+    .library-theme :is(.btn, .category-button, .category-icon, .management-actions-trigger, .library-menu-toggle,
+        .admin-dialog-close, .circulation-preview-close, .password-toggle, .input-group-password-toggle):active {
+        scale: none;
+    }
 }

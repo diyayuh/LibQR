@@ -14,7 +14,8 @@ try {
     $find = $pdo->prepare("SELECT u.user_id
         FROM users u JOIN students s ON s.user_id = u.user_id
         LEFT JOIN student_qr_identities q ON q.user_id = u.user_id
-        WHERE u.role = 'Student' AND u.is_active = 1 AND q.user_id IS NULL AND u.user_id > ?
+        WHERE u.role = 'Student' AND q.user_id IS NULL AND u.user_id > ?
+          AND NOT EXISTS (SELECT 1 FROM email_verifications ev WHERE ev.user_id = u.user_id)
         ORDER BY u.user_id LIMIT 200");
     $lastUserId = $assigned = 0;
     do {

@@ -96,19 +96,29 @@
         <!-- Course -->
         <div class="col-md-6 mb-3">
 
-            <label class="form-label">
+            <label class="form-label" for="add-student-course">
                 Course / Program <span class="text-danger fw-bold">*</span>
             </label>
 
-            <input type="text"
-                   name="course"
-                   class="form-control<?= fieldClass('course', $fieldErrors) ?>"
-                   placeholder="e.g. BS Information Technology"
-                   maxlength="150"
-                   value="<?= e($course) ?>"
-                   required>
+            <select name="course" id="add-student-course"
+                    class="form-select<?= $customCourseSelected ? '' : fieldClass('course', $fieldErrors) ?>" required>
+                <option value="">Select a course</option>
+                <?php foreach (STUDENT_COURSE_ABBREVIATIONS as $name => $abbreviation): ?>
+                    <option value="<?= e($name) ?>" <?= !$customCourseSelected && $course === $name ? 'selected' : '' ?>>
+                        <?= e($abbreviation . ' — ' . $name) ?>
+                    </option>
+                <?php endforeach; ?>
+                <option value="__other__" <?= $customCourseSelected ? 'selected' : '' ?>>Other course</option>
+            </select>
 
-            <?= fieldError('course', $fieldErrors) ?>
+            <div class="mt-2" data-custom-course <?= $customCourseSelected ? '' : 'hidden' ?>>
+                <label class="form-label" for="add-student-custom-course">Course name</label>
+                <input type="text" name="custom_course" id="add-student-custom-course" maxlength="150"
+                       class="form-control<?= $customCourseSelected ? fieldClass('course', $fieldErrors) : '' ?>"
+                       value="<?= $customCourseSelected ? e($course) : '' ?>">
+                <?php if ($customCourseSelected): ?><?= fieldError('course', $fieldErrors) ?><?php endif; ?>
+            </div>
+            <?php if (!$customCourseSelected): ?><?= fieldError('course', $fieldErrors) ?><?php endif; ?>
 
         </div>
 
@@ -154,7 +164,7 @@
 
         <p class="mb-2">
             <strong>Default password:</strong>
-            <code>A1b2C3d4</code>
+            <code><?= htmlspecialchars(STUDENT_DEFAULT_PASSWORD, ENT_QUOTES, 'UTF-8') ?></code>
         </p>
 
         <small>

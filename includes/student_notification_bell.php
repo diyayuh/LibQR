@@ -43,7 +43,7 @@ $notificationReturn = 'dashboard';
             <div id="student-notification-history-inline" data-notification-history hidden tabindex="-1"></div>
             <p class="m-0 px-3 text-body-secondary" data-notification-status role="status"></p>
             <?php if ($notificationItems): ?>
-                <button type="button" class="student-notification-all" data-expand-notifications
+                <button type="button" class="btn btn-sm w-100" data-expand-notifications
                         aria-expanded="false" aria-controls="student-notification-history-inline">
                     View all notifications
                 </button>

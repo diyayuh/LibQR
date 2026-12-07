@@ -73,13 +73,15 @@ if ($inlineHistory) {
 <body class="library-theme library-shell">
 <?php require __DIR__ . '/../includes/library_navigation.php'; ?>
 <main class="container py-4 student-notification-history">
-    <a class="student-notification-back" href="dashboard.php">Back to dashboard</a>
-    <div class="student-notification-heading mb-3 mt-2">
-        <h1 class="h3 mb-0">Notifications</h1>
-        <?php if (!$notificationError && $notificationUnread > 0): ?>
+    <header class="student-page-heading student-notification-heading">
+        <h1 class="mb-0">Notifications</h1>
+        <a class="btn btn-sm btn-outline-secondary" href="dashboard.php">Back to dashboard</a>
+    </header>
+    <?php if (!$notificationError && $notificationUnread > 0): ?>
+        <div class="d-flex justify-content-end mb-2">
             <?php $notificationReadId = null; require __DIR__ . '/../includes/student_notification_action.php'; ?>
-        <?php endif; ?>
-    </div>
+        </div>
+    <?php endif; ?>
     <div class="card">
         <?php if ($notificationError): ?>
             <p class="m-0 p-3">Notifications are temporarily unavailable. Please try again later.</p>

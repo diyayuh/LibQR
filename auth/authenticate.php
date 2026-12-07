@@ -29,7 +29,7 @@ if ($username === '' || $password === '') {
 // Find user using a prepared statement
 $stmt = $pdo->prepare(
     "SELECT user_id, username, password, role, is_active,
-            must_change_password
+            must_change_password, student_session_version
      FROM users
      WHERE username = :username
      LIMIT 1"
@@ -52,6 +52,7 @@ if (
     $_SESSION['username'] = $user['username'];
     $_SESSION['role'] = $user['role'];
     $_SESSION['must_change_password'] = (int) $user['must_change_password'];
+    $_SESSION['student_session_version'] = (int) $user['student_session_version'];
     $_SESSION['last_activity'] = time();
 
     unset($_SESSION['csrf_token']);

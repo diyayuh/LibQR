@@ -190,7 +190,7 @@ function recordReturn(PDO $pdo, int $admin, int $loan, string $remarks): void
             throw new DomainException('This borrowing is no longer active or has already been returned.');
         }
         if ($status !== 'Borrowed' || count($openLoans) !== 1) {
-            throw new DomainException('This copy has inconsistent loan or availability records. The return was not processed.');
+            throw new DomainException('This copy has inconsistent borrowing or availability records. The return was not processed.');
         }
         $pdo->prepare('INSERT INTO returns (borrowing_id, processed_by, return_date, remarks) VALUES (?, ?, NOW(), ?)')
             ->execute([$loan, $admin, $remarks]);

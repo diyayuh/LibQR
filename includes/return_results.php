@@ -21,9 +21,9 @@
                     <td><?= escape($record['return_date'] ? substr($record['return_date'], 0, 10) : '—') ?></td>
                     <td><span class="badge <?= $status === 'Returned' ? 'text-bg-success' : 'text-bg-warning' ?>"><?= escape($status) ?></span></td>
                     <td>
-                        <a class="category-icon" data-return-details aria-haspopup="dialog" title="View return details" aria-label="View return details for <?= escape($record['title']) ?>"
+                        <a class="btn btn-sm btn-outline-primary" data-return-details aria-haspopup="dialog" title="View return details" aria-label="View return details for <?= escape($record['title']) ?>"
                            href="returns.php?<?= escape(http_build_query($urlParams + ['id' => $record['borrowing_id']])) ?>#return-details">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/lucide.svg#eye"></use></svg>
+                            View
                         </a>
                     </td>
                 </tr>

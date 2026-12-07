@@ -1,19 +1,44 @@
 (() => {
+    document.addEventListener('click', async event => {
+        if (!event.target.closest('[data-copy-student-password]')) return;
+        const password = document.getElementById('student-temporary-password');
+        const status = document.querySelector('[data-copy-student-status]');
+        try {
+            await navigator.clipboard.writeText(password.value);
+            status.textContent = 'Password copied.';
+        } catch {
+            password.focus();
+            password.select();
+            status.textContent = 'Copy the selected password using your keyboard.';
+        }
+    });
+
     const dialog = document.getElementById('student-action-dialog');
-    if (!window.bootstrap?.Modal) return;
+    if (!dialog || !window.bootstrap?.Modal) return;
 
     const modal = bootstrap.Modal.getOrCreateInstance(dialog);
     const title = document.getElementById('student-action-title');
     const body = document.getElementById('student-action-body');
-    const search = document.getElementById('student-search');
+    const fallback = dialog.querySelector('[data-student-dialog-fallback]');
+    const search = document.getElementById('student-search') ?? document.getElementById('book-search');
     let trigger;
     let loadRequest;
     let saving = false;
+
+    function updateDismissControls() {
+        if (!fallback) return;
+        fallback.classList.toggle('d-none', Boolean(body.querySelector('[data-bs-dismiss="modal"]')));
+    }
 
     function fragmentUrl(href) {
         const url = new URL(href, location.href);
         url.searchParams.set('view', 'dialog');
         return url;
+    }
+
+    function isDialogFragment(response) {
+        return response.headers.get('X-Student-Dialog') === '1'
+            || response.headers.get('X-Management-Dialog') === '1';
     }
 
     function showError(message) {
@@ -26,6 +51,7 @@
 
     function showForm(html) {
         body.innerHTML = html;
+        updateDismissControls();
         const registrationForm = body.querySelector('#studentForm');
         if (registrationForm && typeof bindStudentRegistrationForm === 'function') {
             bindStudentRegistrationForm(registrationForm);
@@ -36,11 +62,16 @@
         loadRequest?.abort();
         const request = new AbortController();
         loadRequest = request;
-        trigger = link;
+        const rowMenu = link.closest('.management-row-actions');
+        trigger = rowMenu?.previousElementSibling ?? link;
+        for (const openMenu of document.querySelectorAll('.management-row-actions:popover-open')) {
+            openMenu.hidePopover();
+        }
         title.textContent = link.dataset.studentDialog;
         body.textContent = 'Loading student record…';
         body.setAttribute('aria-busy', 'true');
-        modal.show(link);
+        updateDismissControls();
+        modal.show(trigger);
 
         try {
             const response = await fetch(fragmentUrl(link.href), { signal: request.signal });
@@ -48,7 +79,7 @@
             if (request.signal.aborted) return;
             if (response.redirected) {
                 location.assign(response.url);
-            } else if (response.headers.get('X-Student-Dialog') === '1') {
+            } else if (isDialogFragment(response)) {
                 showForm(html);
             } else {
                 body.replaceChildren();
@@ -88,14 +119,17 @@
             const response = await fetch(fragmentUrl(form.action), { method: 'POST', body: data });
             if (response.redirected) {
                 const destination = new URL(response.url);
-                const query = search.value.trim();
-                if (destination.origin === location.origin && destination.pathname === location.pathname && query) {
-                    destination.searchParams.set('search', query);
+                if (destination.origin === location.origin && destination.pathname === location.pathname) {
+                    for (const [name, value] of new URLSearchParams(location.search)) {
+                        if (!destination.searchParams.has(name) && name !== 'view') {
+                            destination.searchParams.set(name, value);
+                        }
+                    }
                 }
                 location.assign(destination);
                 return;
             }
-            if (response.headers.get('X-Student-Dialog') === '1') {
+            if (isDialogFragment(response)) {
                 showForm(await response.text());
             } else {
                 showError(response.status === 403 ? 'Refresh the page and try again.' : 'Could not complete this action.');
@@ -117,6 +151,6 @@
         loadRequest = null;
         body.removeAttribute('aria-busy');
         body.replaceChildren();
-        (trigger?.isConnected ? trigger : search).focus();
+        (trigger?.isConnected ? trigger : search)?.focus();
     });
 })();

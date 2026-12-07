@@ -94,13 +94,13 @@ function libraryReportSummary(string $type, array $records): array
         $statuses = array_count_values(array_column($records, 'status'));
         return [
             'Matching borrowings' => count($records),
-            'Active loans' => ($statuses['Borrowed'] ?? 0) + ($statuses['Overdue'] ?? 0),
-            'Overdue loans' => $statuses['Overdue'] ?? 0,
+            'Active borrowings' => ($statuses['Borrowed'] ?? 0) + ($statuses['Overdue'] ?? 0),
+            'Overdue borrowings' => $statuses['Overdue'] ?? 0,
         ];
     }
 
     return [
-        $type === 'returns' ? 'Matching returns' : 'Overdue loans' => count($records),
+        $type === 'returns' ? 'Matching returns' : 'Overdue borrowings' => count($records),
         'Students represented' => count(array_unique(array_column($records, 'school_id'))),
     ];
 }

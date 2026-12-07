@@ -4,7 +4,6 @@
     if (!sidebar) return;
 
     const overlay = document.querySelector('[data-sidebar-overlay]');
-    const closeButton = sidebar.querySelector('[data-sidebar-close]');
     const mobile = window.matchMedia('(width < 992px)');
     let drawerOpen = false;
 
@@ -17,7 +16,6 @@
         overlay.hidden = !open;
         overlay.classList.toggle('show', open);
         sidebar.inert = mobile.matches && !open;
-        closeButton.hidden = !open;
         toggle.setAttribute('aria-expanded', String(open));
         toggle.setAttribute('aria-label', label);
         toggle.title = label;
@@ -37,17 +35,16 @@
         }
         drawerOpen = true;
         render();
-        closeButton.focus();
+        requestAnimationFrame(() => {
+            if (!drawerOpen) return;
+            const link = sidebar.querySelector('nav a[aria-current]') ?? sidebar.querySelector('nav a[href]');
+            link?.focus({ preventScroll: true });
+        });
     });
 
-    closeButton.addEventListener('click', () => closeDrawer());
     overlay.addEventListener('click', () => closeDrawer());
     sidebar.addEventListener('click', (event) => {
         if (drawerOpen && event.target.closest('a[href]')) closeDrawer();
-    });
-    sidebar.querySelector('[data-sidebar-logout]')?.addEventListener('click', () => {
-        if (drawerOpen) closeDrawer();
-        document.getElementById('admin-logout').showModal();
     });
 
     document.addEventListener('keydown', (event) => {

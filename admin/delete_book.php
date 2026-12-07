@@ -41,7 +41,7 @@ $hasHistory = (bool) $history->fetchColumn();
 $hasBorrowedCopies = in_array('Borrowed', array_column($bookCopies, 'status'), true);
 $blocked = $hasHistory || $hasBorrowedCopies;
 $error = $hasHistory ? 'This book has borrowing history. The title and its copies must be kept to preserve those records.'
-    : ($hasBorrowedCopies ? 'A copy is marked Borrowed. Resolve its loan status before deleting this book.' : '');
+    : ($hasBorrowedCopies ? 'A copy is marked Borrowed. Resolve its borrowing status before deleting this book.' : '');
 
 if ($method === 'POST' && $blocked) {
     http_response_code(409);
@@ -93,6 +93,13 @@ if ($method === 'POST' && $blocked) {
         }
     }
 }
+$dialog = ($_GET['view'] ?? '') === 'dialog';
+if ($dialog) {
+    header('Content-Type: text/html; charset=UTF-8');
+    header('X-Management-Dialog: 1');
+    require __DIR__ . '/../includes/delete_book_form.php';
+    exit;
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -109,23 +116,7 @@ if ($method === 'POST' && $blocked) {
     <section class="card mx-auto" style="max-width: 36rem">
         <div class="card-body p-3 p-md-4">
             <h1 class="h3 mb-3">Delete Book</h1>
-            <p><strong><?= escape($book['title']) ?></strong>
-                <?php if ($book['isbn'] !== null): ?>(ISBN <?= escape($book['isbn']) ?>)<?php endif; ?>
-            </p>
-            <?php if ($error !== ''): ?>
-                <div class="alert alert-danger" role="alert"><?= escape($error) ?></div>
-            <?php endif; ?>
-            <?php if (!$blocked): ?>
-                <p>This permanently deletes the title and its <?= count($bookCopies) ?>
-                    <?= count($bookCopies) === 1 ? 'copy' : 'copies' ?>. QR labels for deleted copies will stop working.</p>
-                <form method="post" action="delete_book.php?id=<?= $id ?>" class="d-flex flex-wrap gap-2">
-                    <input type="hidden" name="csrf_token" value="<?= escape(generateCSRFToken()) ?>">
-                    <button class="btn btn-danger record-edit-delete" type="submit">Delete book</button>
-                    <a class="btn btn-outline-secondary" href="books.php">Cancel</a>
-                </form>
-            <?php else: ?>
-                <a class="btn btn-outline-secondary" href="books.php">Return to Book Management</a>
-            <?php endif; ?>
+            <?php require __DIR__ . '/../includes/delete_book_form.php'; ?>
         </div>
     </section>
 </main>

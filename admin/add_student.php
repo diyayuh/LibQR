@@ -22,7 +22,12 @@ $schoolId = trim($_POST['school_id'] ?? '');
 $firstName = trim($_POST['first_name'] ?? '');
 $lastName = trim($_POST['last_name'] ?? '');
 $email = trim($_POST['email'] ?? '');
-$course = trim($_POST['course'] ?? '');
+$courseChoice = is_string($_POST['course'] ?? null) ? trim($_POST['course']) : '';
+$course = $courseChoice === '__other__'
+    ? (is_string($_POST['custom_course'] ?? null) ? trim($_POST['custom_course']) : '')
+    : $courseChoice;
+$course = studentCourseName($course);
+$customCourseSelected = $courseChoice === '__other__' || ($course !== '' && !in_array($course, STUDENT_COURSES, true));
 $yearLevel = trim($_POST['year_level'] ?? '');
 
 $years = STUDENT_YEARS;
@@ -228,7 +233,7 @@ if ($dialog) {
 
 </div>
 
-<script src="../assets/student-registration.js" defer></script>
+<script src="../assets/student-registration.js?v=<?= substr(hash_file('sha256', __DIR__ . '/../assets/student-registration.js'), 0, 12) ?>" defer></script>
 
 </body>
 </html>

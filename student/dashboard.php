@@ -54,14 +54,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' &&
                 UPDATE users
                 SET password = ?,
                     must_change_password = 0,
-                    is_active = 1
+                    student_session_version = student_session_version + 1
                 WHERE user_id = ?
                   AND role = 'Student'
+                  AND is_active = 1
+                  AND must_change_password = 1
+                  AND student_session_version = ?
             ");
 
             $stmt->execute([
                 $hashedPassword,
-                $_SESSION['user_id']
+                $_SESSION['user_id'],
+                $_SESSION['student_session_version']
             ]);
 
             if ($stmt->rowCount() > 0) {
@@ -70,6 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' &&
 
                 // Update session restriction
                 $_SESSION['must_change_password'] = 0;
+                $_SESSION['student_session_version']++;
 
                 // Regenerate session ID after password change
                 session_regenerate_id(true);
@@ -168,13 +173,12 @@ $studentDashboardProfile = $student;
 require __DIR__ . '/../includes/library_navigation.php';
 ?>
 
-<div class="container py-5">
+<main class="container py-4 student-dashboard">
 
-    <h2 class="fw-bold">
-        Welcome, <?= htmlspecialchars($student['first_name'], ENT_QUOTES, 'UTF-8') ?>!
-    </h2>
-
-    <p class="text-muted">Welcome to your LibQR Student Dashboard.</p>
+    <header class="student-page-heading">
+        <h1>Welcome, <?= htmlspecialchars($student['first_name'], ENT_QUOTES, 'UTF-8') ?>!</h1>
+        <p>View your borrowed books and access your Student QR.</p>
+    </header>
 
     <?php if ($passwordSuccess): ?>
         <div class="alert alert-success">
@@ -182,54 +186,40 @@ require __DIR__ . '/../includes/library_navigation.php';
         </div>
     <?php endif; ?>
 
-    <div class="row g-3 mb-4">
-
-        <div class="col-md-6">
-            <div class="card dashboard-summary-card border-0 shadow-sm">
-                <div class="card-body">
-                    <h6 class="text-muted">Currently Borrowed</h6>
-                    <h2 class="fw-bold"><?= $borrowedCount ?></h2>
-                </div>
+    <section class="dashboard-overview" aria-labelledby="student-loan-summary">
+        <h2 id="student-loan-summary">Your Borrowing Details</h2>
+        <dl class="student-loan-summary">
+            <div>
+                <dt>Currently borrowed</dt>
+                <dd><?= $borrowedCount ?></dd>
             </div>
-        </div>
-
-        <div class="col-md-6">
-            <div class="card dashboard-summary-card border-0 shadow-sm">
-                <div class="card-body">
-                    <h6 class="text-muted">Overdue Books</h6>
-                    <h2 class="fw-bold text-danger"><?= $overdueCount ?></h2>
-                </div>
+            <div>
+                <dt>Overdue books</dt>
+                <dd<?= $overdueCount > 0 ? ' class="text-danger"' : '' ?>><?= $overdueCount ?></dd>
             </div>
-        </div>
+        </dl>
+    </section>
 
+    <div class="student-dashboard-resources">
+        <nav class="dashboard-resource-list" aria-labelledby="my-library-heading">
+            <h2 id="my-library-heading">My Library</h2>
+            <a href="catalog.php">
+                <svg class="library-icon" aria-hidden="true"><use href="../assets/lucide.svg#book-open"></use></svg>
+                <span>Book Catalog</span>
+                <svg class="library-icon dashboard-resource-arrow" aria-hidden="true"><use href="../assets/lucide.svg#chevron-down"></use></svg>
+            </a>
+            <a href="borrowing_history.php">
+                <svg class="library-icon" aria-hidden="true"><use href="../assets/lucide.svg#history"></use></svg>
+                <span>My Borrowing History</span>
+                <svg class="library-icon dashboard-resource-arrow" aria-hidden="true"><use href="../assets/lucide.svg#chevron-down"></use></svg>
+            </a>
+        </nav>
+        <?php if (empty($_SESSION['must_change_password'])): ?>
+            <?php require __DIR__ . '/../includes/student_qr_card.php'; ?>
+        <?php endif; ?>
     </div>
 
-    <?php if (empty($_SESSION['must_change_password'])): ?>
-        <?php require __DIR__ . '/../includes/student_qr_card.php'; ?>
-    <?php endif; ?>
-
-    <div class="card border-0 shadow-sm">
-        <div class="card-body">
-
-            <h5 class="fw-bold mb-3">My Library</h5>
-
-            <div class="d-flex flex-wrap gap-2">
-
-                <a href="catalog.php" class="btn btn-primary">
-                    Book Catalog
-                </a>
-
-                <a href="borrowing_history.php"
-                   class="btn btn-outline-primary">
-                    My Borrowing History
-                </a>
-
-            </div>
-
-        </div>
-    </div>
-
-</div>
+</main>
 
 <footer class="container pb-4">
     <div class="library-policy-footer small text-body-secondary">

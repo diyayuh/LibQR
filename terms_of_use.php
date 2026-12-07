@@ -20,14 +20,14 @@ $policySections = [
         'Use the catalog to find library materials and check their recorded availability. Ask library staff to confirm availability and process a checkout before taking a book.',
     ]],
     'loans' => ['Borrowing and returning books', [
-        'Have library staff record your loan and return. Check your borrowing history for the correct item and due date. Take care of materials while they are in your possession, and tell staff promptly if there is a problem with a book or a transaction.',
+        'Have library staff record when you borrow and return a book. Check your borrowing history for the correct item and due date. Take care of materials while they are in your possession, and tell staff promptly if there is a problem with a book or a transaction.',
     ]],
     'due-dates' => ['Due dates and overdue books', [
-        'Return each book by the due date recorded for that loan. The system identifies outstanding loans as overdue after their due date. Review your borrowing history and contact staff if a due date or return status appears incorrect.',
+        'Return each book by the due date on its borrowing record. The system identifies outstanding borrowings as overdue after their due date. Review your borrowing history and contact staff if a due date or return status appears incorrect.',
     ]],
     'scanning' => ['QR scanning and transaction confirmation', [
         'Keep book-copy QR labels intact. Library staff use the label to look up the specific copy and confirm the transaction in the system. Ask staff to check the copy if its label is missing or unreadable.',
-        'Present your own Student QR when staff use QR identification for borrowing. Keep downloaded or printed copies private. Scanning identifies your account. Library staff confirm the loan separately.',
+        'Present your own Student QR when staff use QR identification for borrowing. Keep downloaded or printed copies private. Scanning identifies your account. Library staff confirm the borrowing separately.',
     ]],
     'prohibited-use' => ['Prohibited activities', [
         'Do not impersonate another user, use another person’s credentials, access records outside your assigned role, bypass access controls, interfere with service, or alter catalog, account, or circulation records without authorization. Do not replace, tamper with, or use a QR label to misidentify a book copy.',

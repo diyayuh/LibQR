@@ -1,13 +1,13 @@
-<section class="card dashboard-summary-card border-0 shadow-sm mb-4" aria-labelledby="student-qr-card-title">
+<section class="card student-qr-access" aria-labelledby="student-qr-card-title">
     <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
         <div>
-            <h2 class="h5" id="student-qr-card-title">
+            <h2 class="card-title" id="student-qr-card-title">
                 <svg class="library-icon me-1" aria-hidden="true"><use href="../assets/lucide.svg#qr-code"></use></svg>
                 My Student QR
             </h2>
             <p class="text-body-secondary mb-0">Your unique library identification QR code.</p>
         </div>
-        <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#student-qr-modal">SHOW QR</button>
+        <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#student-qr-modal">Show QR</button>
     </div>
 </section>
 
@@ -16,7 +16,6 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h2 class="modal-title h5" id="student-qr-title">VSU QRLibrary</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body text-center">
                 <p class="fw-semibold mb-0"><?= escape($student['first_name'] . ' ' . $student['last_name']) ?></p>

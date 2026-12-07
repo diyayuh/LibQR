@@ -1,6 +1,17 @@
 function bindStudentRegistrationForm(form) {
     if (!form) return;
 
+    const course = form.elements.course;
+    const customCourse = form.elements.custom_course;
+    const customCourseGroup = form.querySelector('[data-custom-course]');
+
+    if (customCourseGroup) {
+        course.addEventListener('change', () => {
+            customCourseGroup.hidden = course.value !== '__other__';
+            if (!customCourseGroup.hidden) customCourse.focus();
+        });
+    }
+
     // Client-side validation
     form.addEventListener('submit', function(event) {
 
@@ -12,7 +23,7 @@ function bindStudentRegistrationForm(form) {
             first_name: form.first_name.value.trim(),
             last_name: form.last_name.value.trim(),
             email: form.email.value.trim(),
-            course: form.course.value.trim(),
+            course: course.value === '__other__' ? customCourse.value.trim() : course.value.trim(),
             year_level: form.year_level.value
         };
 
@@ -63,7 +74,8 @@ function bindStudentRegistrationForm(form) {
         // Display errors under their corresponding fields
         Object.keys(errors).forEach(function(field) {
 
-            const input = form.querySelector('[name="' + field + '"]');
+            const input = field === 'course' && course.value === '__other__'
+                ? customCourse : form.elements.namedItem(field);
 
             if (!input) return;
 

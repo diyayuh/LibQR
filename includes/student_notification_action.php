@@ -5,7 +5,7 @@
     <?php if ($notificationReadId !== null): ?>
         <input type="hidden" name="notification_id" value="<?= escape($notificationReadId) ?>">
     <?php endif; ?>
-    <button class="student-notification-action" type="submit" name="action"
+    <button class="btn btn-sm btn-outline-primary" type="submit" name="action"
             value="<?= $notificationReadId === null ? 'all' : 'one' ?>">
         <?= $notificationReadId === null ? 'Mark all as read' : 'Mark as read' ?>
     </button>

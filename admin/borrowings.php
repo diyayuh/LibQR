@@ -86,11 +86,11 @@ if (($_GET['view'] ?? '') === 'rows') {
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
         <div>
             <h1 class="h2">Borrowing Records</h1>
-            <p class="text-muted mb-0">View student loans and track due dates and borrowing status.</p>
+            <p class="text-muted mb-0">View student borrowings and track due dates and status.</p>
         </div>
 
         <div class="d-flex flex-wrap gap-2">
-            <a href="scan_qr.php?mode=borrow" class="btn btn-outline-primarybtn-primary">Borrow with QR</a>
+            <a href="scan_qr.php?mode=borrow" class="btn btn-outline-primary">Borrow with QR</a>
             <a href="add_borrowing.php" class="btn btn-primary">Record borrowing manually</a>
         </div>
     </div>

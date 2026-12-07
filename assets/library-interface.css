@@ -1,0 +1,446 @@
+@media screen {
+    :root {
+        --library-paper: #f5f4ee;
+        --library-surface: #fffefb;
+        --library-tile-fill: rgba(255, 254, 251, .90);
+        --library-table-fill: var(--library-tile-fill);
+        --library-table-heading-fill: var(--library-table-header);
+        --library-card-blur: blur(12px);
+        --library-card-fill: rgba(10, 28, 20, .88);
+        --library-card-band: #465b51;
+        --library-rail: #eeede4;
+        --library-ink: #182821;
+        --library-accent: #285544;
+        --library-accent-strong: #193f31;
+        --library-muted: #3d5147;
+        --deep-green: var(--library-accent-strong);
+        --forest-green: var(--library-accent);
+        --text-dark: var(--library-ink);
+        --text-muted: var(--library-muted);
+        --light-bg: var(--library-paper);
+        --library-border: #d9dad0;
+        --library-input-border: #8d9c91;
+        --library-hover: #e7eee7;
+        --library-pressed: #d8e5da;
+        --library-focus: #2d674f;
+        --library-card-radius: .625rem;
+        --library-control-radius: .4rem;
+        --library-modal-radius: .75rem;
+        --library-table-header: #edeee6;
+        --library-table-hover: #f1f4eb;
+        --library-cell-padding: .65rem .875rem;
+        --library-row-height: 3.25rem;
+        --glass-header: var(--library-paper);
+        --glass-surface-solid: var(--library-surface);
+        --glass-sidebar: var(--library-rail);
+        --glass-floating: var(--library-surface);
+        --glass-shadow: none;
+        --glass-floating-shadow: 0 10px 32px rgba(26, 40, 30, .13);
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+        :root {
+            --library-tile-fill: var(--library-surface);
+            --library-table-fill: var(--library-surface);
+            --library-table-heading-fill: var(--library-table-header);
+            --library-card-blur: none;
+            --library-card-fill: #132b20;
+        }
+    }
+
+    .library-theme::selection,
+    .library-theme ::selection {
+        background: #d9e8d7;
+        color: var(--library-ink);
+    }
+
+    body.library-theme {
+        --library-heading-color: #fff;
+        --bs-secondary-color: #e2ede6;
+        --bs-link-color-rgb: 213, 245, 224;
+        --bs-link-hover-color-rgb: 255, 255, 255;
+        color: #fff;
+        font-size: .9375rem;
+    }
+
+    body.library-theme::before {
+        background-image: linear-gradient(rgba(8, 23, 16, .68), rgba(8, 23, 16, .68)),
+            var(--library-background-image);
+    }
+
+    .library-theme :is(.library-topbar, .library-sidebar, .modal-content, .admin-account-dialog,
+        .admin-account-dropdown, .student-notification-panel, .management-row-actions, .report-summary,
+        .library-book-cover, .card.bg-light, .card.bg-white) {
+        --library-heading-color: var(--deep-green);
+        --library-card-foreground: initial;
+        --library-sticky-cell-fill: initial;
+        --bs-secondary-color: var(--library-muted);
+        --text-muted: var(--library-muted);
+        --library-table-heading-fill: var(--library-table-header);
+        --library-table-hover: #f1f4eb;
+        --bs-link-color-rgb: 28, 89, 72;
+        --bs-link-hover-color-rgb: 18, 59, 50;
+        color: var(--library-ink);
+    }
+
+    .library-theme :is(h1, h2, h3, .h1, .h2, .h3):not(.modal-title) {
+        color: var(--library-heading-color);
+    }
+
+    .library-theme .btn:is(.btn-outline-primary, .btn-outline-secondary):not(
+        :is(.card, .library-topbar, .library-sidebar, .modal-content, .alert) *
+    ) {
+        --library-button-color: var(--deep-green);
+        background: var(--library-tile-fill);
+    }
+
+    .library-theme h1 {
+        text-wrap: balance;
+    }
+
+    .library-theme .library-sidebar {
+        border-inline-end: 1px solid var(--library-border);
+        box-shadow: none;
+    }
+
+    .library-sidebar .library-brand {
+        padding-block: .125rem 1rem;
+        border-color: var(--library-border);
+    }
+
+    .library-sidebar .library-brand-logo-panel {
+        width: min(8.5rem, 100%);
+        padding: 0;
+    }
+
+    .library-sidebar .library-brand small,
+    .library-sidebar .library-menu-heading {
+        color: var(--library-muted);
+    }
+
+    .library-sidebar nav .library-menu-heading {
+        letter-spacing: .015em;
+    }
+
+    .library-sidebar nav a,
+    .library-sidebar .library-logout {
+        border-radius: var(--library-control-radius);
+        color: var(--library-ink);
+    }
+
+    .library-sidebar a:is(:hover, :focus-visible) {
+        background: #e2e8dc;
+    }
+
+    .library-sidebar a:focus-visible {
+        outline-color: var(--library-focus);
+    }
+
+    .library-sidebar a[aria-current] {
+        background: #dbe6d9;
+        color: var(--library-accent-strong);
+        box-shadow: none;
+        font-weight: 650;
+    }
+
+    .library-sidebar .library-sidebar-secondary {
+        border-color: var(--library-border);
+    }
+
+    .library-theme .library-topbar {
+        border-radius: var(--library-card-radius);
+        background: var(--library-tile-fill);
+    }
+
+    .library-topbar-title strong {
+        font-weight: 650;
+    }
+
+    .library-theme .admin-account-icon {
+        background: #e2ebdf;
+    }
+
+    .library-theme :is(.card, .modal-content) {
+        box-shadow: none;
+    }
+
+    .library-theme :is(.card:not(.bg-light, .bg-white), .dashboard-stat-grid, .student-loan-summary) {
+        --library-card-foreground: #fff;
+        --library-sticky-cell-fill: #132b20;
+        --library-heading-color: var(--library-card-foreground);
+        --bs-secondary-color: #e1ece5;
+        --text-muted: var(--bs-secondary-color);
+        --bs-link-color-rgb: 213, 245, 224;
+        --bs-link-hover-color-rgb: 255, 255, 255;
+        --library-table-heading-fill: rgba(255, 255, 255, .10);
+        --library-table-hover: rgba(255, 255, 255, .12);
+        background: var(--library-card-fill);
+        color: var(--library-card-foreground);
+        -webkit-backdrop-filter: var(--library-card-blur);
+        backdrop-filter: var(--library-card-blur);
+    }
+
+    .library-theme .card-header {
+        background: var(--library-card-band);
+        color: #fff;
+    }
+
+    .library-theme .card-header.bg-white {
+        background: var(--library-card-band) !important;
+    }
+
+    .library-theme :is(.card-header, .modal-header, .modal-footer) {
+        border-color: var(--library-border);
+    }
+
+    .library-theme :is(.modal-content, .admin-account-dialog, .admin-account-dropdown, .student-notification-panel) {
+        background: var(--library-surface);
+        backdrop-filter: none;
+        box-shadow: var(--glass-floating-shadow);
+    }
+
+    .management-row-actions:popover-open {
+        background: var(--library-surface);
+        backdrop-filter: none;
+    }
+
+    .library-theme .table {
+        --bs-table-color: var(--library-card-foreground, var(--library-ink));
+        --bs-table-hover-color: var(--bs-table-color);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .library-theme .table > thead > tr > th {
+        color: var(--library-card-foreground, var(--deep-green));
+        letter-spacing: .012em;
+    }
+
+    .library-theme .table > thead {
+        background-color: var(--library-table-heading-fill);
+    }
+
+    .library-theme .table-responsive:has(> .table) {
+        border-radius: var(--library-control-radius);
+        background: var(--library-table-fill);
+    }
+
+    .library-theme .card .table-responsive:has(> .table) {
+        background: transparent;
+    }
+
+    .library-theme .mobile-table-label {
+        color: var(--library-card-foreground, var(--deep-green));
+    }
+
+    .library-theme :is(.management-actions-trigger, .btn-outline-primary, .btn-outline-secondary, .btn-link, .quick-panel-shortcut) {
+        --library-button-color: var(--library-card-foreground, var(--deep-green));
+    }
+
+    .library-theme :is(.management-actions-trigger, .btn-outline-primary, .btn-outline-secondary, .btn-link, .quick-panel-shortcut):is(:hover, :active, :focus-visible, :has(+ :popover-open)) {
+        --library-button-color: var(--deep-green);
+        background: var(--library-hover);
+    }
+
+    .library-theme :is(.form-control, .form-select):not(:disabled, [readonly]) {
+        background-color: var(--library-surface);
+    }
+
+    .library-theme .btn-primary:not(:disabled, .disabled, [aria-disabled="true"]) {
+        background: var(--library-accent);
+        color: #fff;
+    }
+
+    .library-theme .btn-primary:not(:disabled, .disabled, [aria-disabled="true"]):is(:hover, :active) {
+        background: var(--library-accent-strong);
+        color: #fff;
+    }
+
+    .library-theme .btn-danger:not(:disabled, .disabled, [aria-disabled="true"]):is(:hover, :active) {
+        background: var(--library-danger-hover);
+        color: var(--library-danger);
+    }
+
+    .student-notification-item.is-unread {
+        box-shadow: none;
+    }
+
+    .library-theme .student-page-heading {
+        padding: .25rem 0 1.125rem;
+        border: 0;
+        border-block-end: 1px solid var(--library-border);
+        border-radius: 0;
+        background: transparent;
+    }
+
+    .library-dashboard-intro {
+        display: grid;
+        align-items: center;
+        gap: 1rem;
+        padding-block-end: 1.25rem;
+        border-block-end: 1px solid var(--library-border);
+    }
+
+    .library-theme :is(.library-dashboard-intro, .student-dashboard) h1 {
+        font-size: 2rem;
+        letter-spacing: -.025em;
+    }
+
+    .library-dashboard-intro .dashboard-quick-panel {
+        width: 100%;
+    }
+
+    .library-dashboard-intro .quick-panel-title {
+        font-size: .9375rem;
+    }
+
+    .dashboard-overview h2,
+    .dashboard-resource-list h2 {
+        margin-block: 0 .625rem;
+    }
+
+    .dashboard-overview :is(.dashboard-stat-grid, .student-loan-summary) {
+        display: grid;
+        gap: 1px;
+        margin: 0;
+        border: 1px solid var(--library-border);
+        border-radius: var(--library-card-radius);
+        overflow: hidden;
+    }
+
+    .dashboard-overview .stat-card.dashboard-tile {
+        min-height: 5.5rem;
+        align-content: center;
+        padding: .75rem .875rem;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        color: inherit;
+    }
+
+    .dashboard-overview .dashboard-tile:hover {
+        background: var(--library-table-hover);
+    }
+
+    .dashboard-overview .dashboard-tile:focus-visible {
+        z-index: 1;
+        outline-offset: -3px;
+    }
+
+    .dashboard-overview .dashboard-tile .stat-title {
+        color: var(--bs-secondary-color);
+        font-weight: 600;
+    }
+
+    .dashboard-overview .dashboard-tile .stat-value {
+        color: inherit;
+        font-size: 1.625rem;
+        font-weight: 700;
+    }
+
+    .dashboard-overview .dashboard-tile.red .stat-value {
+        color: #ffd0cb;
+    }
+
+    .dashboard-overview .dashboard-tile .stat-icon {
+        border-radius: var(--library-control-radius);
+        background: transparent;
+    }
+
+    .library-dashboard-details .card-body:has(> .table-responsive) {
+        padding: 0;
+    }
+
+    .library-theme .library-dashboard-details .table-responsive {
+        border: 0;
+        border-radius: 0;
+    }
+
+    .dashboard-overview .student-loan-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        overflow: hidden;
+    }
+
+    .student-loan-summary > div {
+        padding: .875rem 1rem;
+    }
+
+    .student-loan-summary dt {
+        color: var(--bs-secondary-color);
+        font-size: var(--library-body-size);
+        font-weight: 600;
+    }
+
+    .student-loan-summary dd {
+        margin: .25rem 0 0;
+        font-size: 1.625rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .student-dashboard {
+        max-width: 58rem;
+    }
+
+    .student-dashboard-resources {
+        display: grid;
+        align-items: start;
+        gap: 1.25rem;
+        margin-block-start: 1.5rem;
+    }
+
+    .dashboard-resource-list a {
+        display: flex;
+        align-items: center;
+        gap: .625rem;
+        min-height: var(--library-touch-height);
+        padding: .75rem 0;
+        border-block-end: 1px solid var(--library-border);
+        color: rgb(var(--bs-link-color-rgb));
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .dashboard-resource-list a:hover {
+        background: var(--library-hover);
+        color: var(--library-accent-strong);
+    }
+
+    .dashboard-resource-list a:focus-visible {
+        outline: 2px solid var(--library-focus);
+        outline-offset: 2px;
+    }
+
+    .dashboard-resource-arrow {
+        margin-inline-start: auto;
+        rotate: -90deg;
+    }
+
+    @media (min-width: 768px) {
+        .library-dashboard-intro {
+            grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem);
+        }
+
+        .student-dashboard-resources {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        }
+    }
+
+    @media (max-width: 575.98px) {
+        .library-theme .student-records-table > :is(thead, tbody) > tr > :is(th, td):last-child:not([colspan]) {
+            background-color: var(--library-sticky-cell-fill, var(--glass-surface-solid));
+        }
+
+        .library-theme .table-responsive:has(> .table.library-table-stacked) {
+            border-radius: 0;
+            background: transparent;
+        }
+
+        .library-theme .table.library-table-stacked tbody tr {
+            background-color: var(--library-table-fill);
+        }
+
+        .library-theme .card .table.library-table-stacked tbody tr {
+            background-color: var(--library-table-heading-fill);
+        }
+    }
+}

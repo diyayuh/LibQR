@@ -44,14 +44,6 @@ $history = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
-    <style>
-        .book-cover {
-            width: 55px;
-            height: 70px;
-            object-fit: contain;
-            background: #f8f9fa;
-        }
-    </style>
     <?php require __DIR__ . '/../includes/library_styles.php'; ?>
 </head>
 
@@ -59,17 +51,17 @@ $history = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 <?php require __DIR__ . '/../includes/library_navigation.php'; ?>
 
-<div class="container py-5">
+<main class="container py-4">
 
-    <div class="mb-4">
-        <h2 class="fw-bold">My Borrowing History</h2>
-        <p class="text-muted">View your current and previous borrowed books.</p>
-    </div>
+    <header class="student-page-heading">
+        <h1>My Borrowing History</h1>
+        <p>View your current and previous borrowed books.</p>
+    </header>
 
     <div class="card border-0 shadow-sm">
         <div class="card-body">
 
-            <div class="table-responsive">
+            <div class="table-responsive mb-3" tabindex="0" role="region" aria-label="Borrowing records">
 
                 <table class="table table-hover align-middle">
 
@@ -121,11 +113,11 @@ $history = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                         <?php if ($cover && is_file($coverFile)): ?>
                                             <img
                                                 src="../uploads/book_covers/<?= e(basename($cover)) ?>"
-                                                class="book-cover"
+                                                class="library-book-cover library-book-cover-thumbnail"
                                                 alt="Book cover"
                                             >
                                         <?php else: ?>
-                                            <div class="book-cover d-flex align-items-center justify-content-center">
+                                            <div class="library-book-cover library-book-cover-thumbnail d-flex align-items-center justify-content-center">
                                                 <small class="text-muted">N/A</small>
                                             </div>
                                         <?php endif; ?>
@@ -186,7 +178,7 @@ $history = $stmt->fetchAll(PDO::FETCH_ASSOC);
         </div>
     </div>
 
-</div>
+</main>
 
 </body>
 </html>

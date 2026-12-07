@@ -19,7 +19,6 @@ if ($method === 'POST' && !verifyCSRFToken($_POST['csrf_token'] ?? '')) {
 require_once __DIR__ . '/../config/database.php';
 
 $mode = match ($_GET['mode'] ?? '') {
-    'student' => 'student',
     'return' => 'return',
     default => 'borrow',
 };
@@ -27,6 +26,7 @@ $manual = $mode === 'return' && ($_GET['manual'] ?? '') === '1';
 $route = 'scan_qr.php?mode=' . $mode . ($manual ? '&manual=1' : '');
 $selectionId = $mode === 'borrow' ? ($_GET['selection'] ?? '') : '';
 $qrSelection = null;
+$scanStudent = false;
 $loanSummary = null;
 $search = $manual ? circulationText($_GET['search'] ?? '', 200) : '';
 $csrf = generateCSRFToken();
@@ -34,56 +34,61 @@ $success = $_SESSION['circulation_success'][$mode] ?? '';
 unset($_SESSION['circulation_success'][$mode]);
 $error = '';
 $copy = $loan = $student = $confirmation = null;
-$students = $matches = [];
-$selectedStudent = 0;
+$matches = [];
 $borrowDate = date('Y-m-d');
 $dueDate = '';
 
 try {
     if ($selectionId !== '') {
-        $selection = $_SESSION['circulation_student'] ?? [];
-        if (!is_string($selectionId) || !isset($selection['nonce'])
+        $selection = $_SESSION['circulation_borrow_scan'] ?? [];
+        if (!is_string($selectionId) || !isset($selection['nonce'], $selection['copy'])
             || !hash_equals($selection['nonce'], $selectionId)
             || $selection['owner'] !== (int) $_SESSION['user_id'] || $selection['expires'] <= time()) {
-            throw new DomainException('Student identification has expired or was replaced. Scan the Student QR again.');
+            throw new DomainException('This borrowing session has expired or was replaced. Scan the book copy again.');
         }
-        $student = circulationStudent($pdo, $selection['student'], false, $selection['user']);
-        if (!$student) {
-            unset($_SESSION['circulation_student']);
-            throw new DomainException('This student account is unavailable. Scan another Student QR.');
+        $copy = circulationCopy($pdo, $selection['copy']);
+        if (!$copy || $copy['status'] !== 'Available' || openCopyLoans($pdo, $selection['copy'])) {
+            unset($_SESSION['circulation_borrow_scan']);
+            throw new DomainException('This copy is currently unavailable for borrowing. Scan another book copy.');
         }
-        $qrSelection = $selection;
         $route .= '&selection=' . $selectionId;
-        $query = $pdo->prepare("SELECT COUNT(*) AS outstanding, COUNT(CASE WHEN " . CIRCULATION_OVERDUE_SQL . "
-            THEN 1 END) AS overdue FROM borrowings b LEFT JOIN returns r ON r.borrowing_id = b.borrowing_id
-            WHERE b.student_id = ? AND b.status = 'Borrowed' AND r.return_id IS NULL");
-        $query->execute([$selection['student']]);
-        $loanSummary = $query->fetch(PDO::FETCH_ASSOC);
+        $scanStudent = !isset($selection['student']);
+        if (!$scanStudent) {
+            $student = circulationStudent($pdo, $selection['student'], false, $selection['user']);
+            if (!$student) {
+                unset($_SESSION['circulation_borrow_scan']);
+                throw new DomainException('This student account is unavailable. Start a new borrowing scan.');
+            }
+            $qrSelection = $selection;
+            $query = $pdo->prepare("SELECT COUNT(*) AS outstanding, COUNT(CASE WHEN " . CIRCULATION_OVERDUE_SQL . "
+                THEN 1 END) AS overdue FROM borrowings b LEFT JOIN returns r ON r.borrowing_id = b.borrowing_id
+                WHERE b.student_id = ? AND b.status = 'Borrowed' AND r.return_id IS NULL");
+            $query->execute([$selection['student']]);
+            $loanSummary = $query->fetch(PDO::FETCH_ASSOC);
+        }
+    } elseif ($mode === 'borrow' && $method === 'GET') {
+        unset($_SESSION['circulation_borrow_scan']);
     }
 
     if ($method === 'POST') {
         $action = $_POST['action'] ?? 'lookup';
 
-        if ($mode === 'student') {
-            unset($_SESSION['circulation_student'], $_SESSION['circulation_intent']);
+        if ($scanStudent) {
             if ($action !== 'lookup') {
                 throw new DomainException('Choose a valid scanner action.');
             }
             $identified = identifyStudentQr($pdo, $_POST['qr_code'] ?? null);
-            $nonce = bin2hex(random_bytes(16));
-            $_SESSION['circulation_student'] = [
-                'nonce' => $nonce, 'student' => (int) $identified['student_id'],
-                'user' => (int) $identified['user_id'], 'owner' => (int) $_SESSION['user_id'],
-                'expires' => time() + 900,
-            ];
-            header('Location: scan_qr.php?mode=borrow&selection=' . $nonce, true, 303);
+            $_SESSION['circulation_borrow_scan']['student'] = (int) $identified['student_id'];
+            $_SESSION['circulation_borrow_scan']['user'] = (int) $identified['user_id'];
+            header('Location: ' . $route, true, 303);
             exit;
         }
 
         if ($action === 'confirm' || $action === 'cancel') {
             $intent = $_SESSION['circulation_intent'] ?? [];
             $nonce = $_POST['nonce'] ?? null;
-            if (!is_string($nonce) || empty($intent['nonce']) || !hash_equals($intent['nonce'], $nonce)
+            if (($mode === 'borrow' && !$qrSelection)
+                || !is_string($nonce) || empty($intent['nonce']) || !hash_equals($intent['nonce'], $nonce)
                 || $intent['mode'] !== $mode || $intent['owner'] !== (int) $_SESSION['user_id']
                 || $intent['expires'] < time() || ($intent['selection'] ?? '') !== $selectionId) {
                 throw new DomainException('This confirmation has expired or was already used. Look up the copy again.');
@@ -91,7 +96,8 @@ try {
             unset($_SESSION['circulation_intent']);
             if ($action === 'cancel') {
                 if ($qrSelection) {
-                    unset($_SESSION['circulation_student']['copy']);
+                    unset($_SESSION['circulation_borrow_scan']);
+                    $route = 'scan_qr.php?mode=borrow';
                 }
                 header('Location: ' . $route, true, 303);
                 exit;
@@ -99,11 +105,9 @@ try {
 
             if ($mode === 'borrow') {
                 recordBorrowing($pdo, (int) $_SESSION['user_id'], $intent['student'], $intent['copy'],
-                    $intent['borrow_date'], $intent['due_date'], $qrSelection['user'] ?? null);
-                if ($qrSelection) {
-                    unset($_SESSION['circulation_student']);
-                    $route = 'scan_qr.php?mode=borrow';
-                }
+                    $intent['borrow_date'], $intent['due_date'], $qrSelection['user']);
+                unset($_SESSION['circulation_borrow_scan']);
+                $route = 'scan_qr.php?mode=borrow';
                 $_SESSION['circulation_success'][$mode] = 'Borrowing recorded. The copy is now marked Borrowed.';
             } else {
                 $remarks = $_POST['remarks'] ?? '';
@@ -118,16 +122,16 @@ try {
         }
 
         unset($_SESSION['circulation_intent']);
-        if ($action === 'lookup' && !$manual) {
-            if ($qrSelection) {
-                unset($_SESSION['circulation_student']['copy']);
+        if ($action === 'lookup' && !$manual && !$qrSelection) {
+            if ($mode === 'borrow') {
+                unset($_SESSION['circulation_borrow_scan']);
             }
             $code = circulationText($_POST['qr_code'] ?? '', 255);
             if ($code === '') {
                 throw new DomainException('Enter or scan a valid book copy QR code.');
             }
             if (str_starts_with($code, STUDENT_QR_PREFIX)) {
-                throw new DomainException('This is a Student QR code. Use Student Identification or scan a book copy here.');
+                throw new DomainException('This is a Student QR code. Scan a book copy here.');
             }
             $copy = circulationCopy($pdo, $code);
             if (!$copy) {
@@ -139,7 +143,7 @@ try {
                     throw new DomainException('This book copy has no active borrowing record.');
                 }
                 if (count($openLoans) !== 1 || $copy['status'] !== 'Borrowed') {
-                    throw new DomainException('This copy has inconsistent loan or availability records.');
+                    throw new DomainException('This copy has inconsistent borrowing or availability records.');
                 }
                 $loan = circulationRecords($pdo, ['id' => (int) $openLoans[0], 'status' => 'outstanding'], 1)[0] ?? null;
                 if (!$loan) {
@@ -147,34 +151,23 @@ try {
                 }
             } elseif ($copy['status'] !== 'Available' || $openLoans) {
                 throw new DomainException('This copy is currently unavailable for borrowing.');
-            } elseif ($qrSelection) {
-                $_SESSION['circulation_student']['copy'] = (int) $copy['copy_id'];
             } else {
-                $students = circulationStudents($pdo);
+                $nonce = bin2hex(random_bytes(16));
+                $_SESSION['circulation_borrow_scan'] = [
+                    'nonce' => $nonce, 'copy' => (int) $copy['copy_id'],
+                    'owner' => (int) $_SESSION['user_id'], 'expires' => time() + 900,
+                ];
+                header('Location: ' . $route . '&selection=' . $nonce, true, 303);
+                exit;
             }
         } elseif ($action === 'review_borrow' && $mode === 'borrow') {
-            $copyId = circulationId($_POST['copy_id'] ?? null);
-            if ($qrSelection && ($qrSelection['copy'] ?? null) !== $copyId) {
-                throw new DomainException('Scan the book copy again to review this borrowing.');
-            }
-            $copy = circulationCopy($pdo, $copyId);
-            if (!$copy || $copy['status'] !== 'Available' || openCopyLoans($pdo, $copyId)) {
-                throw new DomainException('This copy is currently unavailable for borrowing.');
-            }
             if (!$qrSelection) {
-                $students = circulationStudents($pdo);
-                $selectedStudent = circulationId($_POST['student_id'] ?? null);
-                $student = circulationStudent($pdo, $selectedStudent);
-            } else {
-                $selectedStudent = $qrSelection['student'];
+                throw new DomainException('Scan a book copy and a Student QR to review this borrowing.');
             }
             $borrowDate = circulationDate($_POST['borrow_date'] ?? null) ?? '';
             $dueDate = circulationDate($_POST['due_date'] ?? null) ?? '';
             [$borrowDate, $dueDate] = borrowingDates($borrowDate, $dueDate);
-            if (!$student) {
-                throw new DomainException('Select an active Student account.');
-            }
-            $confirmation = ['student' => $selectedStudent, 'copy' => $copyId,
+            $confirmation = ['student' => $qrSelection['student'], 'copy' => $qrSelection['copy'],
                 'borrow_date' => $borrowDate, 'due_date' => $dueDate, 'selection' => $selectionId];
         } elseif ($action === 'review_return' && $manual) {
             $loan = circulationRecords($pdo, ['id' => circulationId($_POST['borrowing_id'] ?? null) ?: -1,
@@ -184,7 +177,7 @@ try {
             }
             if ($loan['copy_status'] !== 'Borrowed' || count(openCopyLoans($pdo, (int) $loan['copy_id'])) !== 1) {
                 $loan = null;
-                throw new DomainException('This copy has inconsistent loan or availability records.');
+                throw new DomainException('This copy has inconsistent borrowing or availability records.');
             }
         } else {
             throw new DomainException('Choose a valid scanner action.');
@@ -209,8 +202,8 @@ try {
 }
 $book = $loan ?? $copy;
 $person = $loan ?? $student;
-$showPreview = $book && ($confirmation || ($mode === 'borrow' && ($error === '' || $students
-    || ($qrSelection && ($qrSelection['copy'] ?? null) === (int) $book['copy_id']))));
+$showPreview = $book && ($confirmation || $qrSelection);
+$showScanner = !$manual && ($selectionId === '' || $scanStudent);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -224,7 +217,7 @@ $showPreview = $book && ($confirmation || ($mode === 'borrow' && ($error === '' 
     <?php if ($showPreview): ?>
         <script src="../assets/circulation-preview.js" defer></script>
     <?php endif; ?>
-    <?php if (!$manual): ?>
+    <?php if ($showScanner): ?>
         <script src="https://unpkg.com/html5-qrcode" defer></script>
         <script src="../assets/circulation-camera.js" defer></script>
     <?php endif; ?>
@@ -234,9 +227,8 @@ $showPreview = $book && ($confirmation || ($mode === 'borrow' && ($error === '' 
 <main class="container circulation-layout py-4">
     <header class="text-center mb-4">
         <h1 class="h2 mb-2">QR Scanner</h1>
-        <p class="small text-muted mb-3">Identify a student or scan a book copy for borrowing and returns.</p>
+        <p class="small text-muted mb-3">To borrow, scan a book copy first, then scan the student's QR code.</p>
         <nav class="circulation-modes flex-wrap justify-content-center" aria-label="Scanner mode">
-            <a href="scan_qr.php?mode=student" <?= $mode === 'student' ? 'aria-current="page"' : '' ?>>Student Identification</a>
             <a href="scan_qr.php?mode=borrow" <?= $mode === 'borrow' ? 'aria-current="page"' : '' ?>>Borrow Book</a>
             <a href="scan_qr.php?mode=return" <?= $mode === 'return' ? 'aria-current="page"' : '' ?>>Return Book</a>
         </nav>
@@ -253,10 +245,10 @@ $showPreview = $book && ($confirmation || ($mode === 'borrow' && ($error === '' 
                     <p class="mb-1"><strong><?= escape($student['first_name'] . ' ' . $student['last_name']) ?></strong>
                         <span class="text-body-secondary">(<?= escape($student['school_id']) ?>)</span></p>
                     <p class="small text-body-secondary mb-0">
-                        Outstanding loans: <?= (int) $loanSummary['outstanding'] ?> · Overdue: <?= (int) $loanSummary['overdue'] ?>
+                        Outstanding borrowings: <?= (int) $loanSummary['outstanding'] ?> · Overdue: <?= (int) $loanSummary['overdue'] ?>
                     </p>
                 </div>
-                <a class="btn btn-outline-secondary btn-sm" href="scan_qr.php?mode=student">Scan Another Student</a>
+                <a class="btn btn-outline-secondary btn-sm" href="scan_qr.php?mode=borrow">Start New Borrowing</a>
             </div>
         </section>
     <?php endif; ?>
@@ -296,10 +288,13 @@ $showPreview = $book && ($confirmation || ($mode === 'borrow' && ($error === '' 
                 <?php endif; ?>
             </div>
         </section>
-    <?php elseif ($selectionId === '' || $qrSelection): ?>
+    <?php elseif ($showScanner): ?>
         <section class="card mb-4">
             <div class="card-body">
-                <h2 class="h5 text-center mb-3"><?= $mode === 'student' ? 'Scan a Student QR' : 'Scan a Book Copy' ?></h2>
+                <h2 class="h5 text-center mb-3"><?= $scanStudent ? 'Scan a Student QR' : 'Scan a Book Copy' ?></h2>
+                <?php if ($scanStudent): ?>
+                    <p class="text-center">Book copy: <strong><?= escape($copy['title']) ?></strong> (<?= escape($copy['accession_number']) ?>)</p>
+                <?php endif; ?>
                 <div id="circulation-reader" class="circulation-reader mb-3" hidden></div>
                 <p id="circulation-camera-status" class="circulation-camera-status text-muted text-center small" role="status"></p>
                 <div class="d-flex justify-content-center flex-wrap gap-2">
@@ -308,24 +303,26 @@ $showPreview = $book && ($confirmation || ($mode === 'borrow' && ($error === '' 
                 </div>
                 <hr class="my-3">
                 <form id="circulation-lookup" method="post" action="<?= escape($route) ?>"
-                      data-scan-target="<?= $mode === 'student' ? 'student' : 'copy' ?>">
+                      data-scan-target="<?= $scanStudent ? 'student' : 'copy' ?>">
                     <input type="hidden" name="csrf_token" value="<?= escape($csrf) ?>">
                     <input type="hidden" name="action" value="lookup">
-                    <label class="form-label" for="circulation-code"><?= $mode === 'student'
+                    <label class="form-label" for="circulation-code"><?= $scanStudent
                         ? 'Or enter the Student QR code' : "Or enter the copy's QR code" ?></label>
                     <div class="d-flex flex-wrap flex-sm-nowrap gap-2">
                         <input class="form-control" id="circulation-code" name="qr_code" maxlength="255" autocomplete="off" required>
-                        <button class="btn btn-primary text-nowrap" type="submit"><?= $mode === 'student'
+                        <button class="btn btn-primary text-nowrap" type="submit"><?= $scanStudent
                             ? 'Identify Student' : 'Look Up Copy' ?></button>
                     </div>
                 </form>
-                <?php if ($mode === 'return'): ?>
+                <?php if ($scanStudent): ?>
+                    <a href="scan_qr.php?mode=borrow" class="btn btn-link px-0 mt-2">Scan a different book copy</a>
+                <?php elseif ($mode === 'return'): ?>
                     <a href="scan_qr.php?mode=return&amp;manual=1" class="btn btn-link px-0 mt-2">Find active borrowing manually</a>
                 <?php endif; ?>
             </div>
         </section>
-    <?php else: ?>
-        <a class="btn btn-primary" href="scan_qr.php?mode=student">Scan Student QR</a>
+    <?php elseif (!$qrSelection): ?>
+        <a class="btn btn-primary" href="scan_qr.php?mode=borrow">Scan a Book Copy</a>
     <?php endif; ?>
 
 </main>

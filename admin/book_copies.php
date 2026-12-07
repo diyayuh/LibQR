@@ -247,9 +247,6 @@ function e($value): string
             <input type="hidden" name="csrf_token" value="<?= e(generateCSRFToken()) ?>">
             <div class="modal-header">
                 <h2 class="modal-title fs-5" id="add-physical-copies-title">Add Physical Book Copies</h2>
-                <button type="button" class="category-icon ms-auto" data-bs-dismiss="modal" title="Close" aria-label="Close">
-                    <svg class="library-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#x"></use></svg>
-                </button>
             </div>
             <div class="modal-body">
                 <?php if ($error !== ''): ?>
@@ -293,9 +290,6 @@ function e($value): string
             <input type="hidden" name="selected_ids" id="selected-copy-ids" value="[]">
             <div class="modal-header">
                 <h2 class="modal-title fs-5" id="print-copy-title">Print QR Codes</h2>
-                <button type="button" class="category-icon ms-auto" data-bs-dismiss="modal" title="Close" aria-label="Close">
-                    <svg class="library-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#x"></use></svg>
-                </button>
             </div>
             <div class="modal-body">
                 <fieldset>

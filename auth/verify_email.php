@@ -90,6 +90,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 } else {
 
                     $pdo->beginTransaction();
+                    $activate = $pdo->prepare("UPDATE users SET is_active = 1, must_change_password = 1
+                        WHERE user_id = ? AND role = 'Student' AND is_active = 0");
+                    $activate->execute([$userId]);
+                    if ($activate->rowCount() !== 1) {
+                        throw new RuntimeException('Pending account is no longer available.');
+                    }
+                    $version = $pdo->prepare("SELECT student_session_version FROM users WHERE user_id = ?");
+                    $version->execute([$userId]);
+                    $sessionVersion = (int) $version->fetchColumn();
                     // Consume the verification record and assign the QR atomically.
                     $delete = $pdo->prepare("
                         DELETE FROM email_verifications
@@ -115,6 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     // Student must create a personal password.
                     $_SESSION['must_change_password'] = 1;
+                    $_SESSION['student_session_version'] = $sessionVersion;
 
                     $_SESSION['last_activity'] = time();
 
@@ -152,7 +162,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
 
-    <link rel="stylesheet" href="../assets/library-theme.css">
+    <?php require __DIR__ . '/../includes/library_styles.php'; ?>
 </head>
 
 <body class="library-theme">
@@ -166,7 +176,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <div class="text-center mb-4">
 
-                <h3 class="fw-bold">Verify Your Email</h3>
+                <h1>Verify Your Email</h1>
 
                 <p class="text-muted mb-0">
                     Enter the 6-digit verification code sent to your email address.

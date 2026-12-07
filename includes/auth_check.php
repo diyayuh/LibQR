@@ -52,15 +52,19 @@ $_SESSION['last_activity'] = time();
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
 
-// Revoke access when a signed-in Student account is deleted.
+// Revalidate access for every protected Student request.
 if ($_SESSION['role'] === 'Student') {
     require_once __DIR__ . '/../config/database.php';
-    $studentAccount = $pdo->prepare("SELECT 1 FROM users WHERE user_id = ? AND role = 'Student'");
+    $studentAccount = $pdo->prepare("SELECT student_session_version, must_change_password
+        FROM users WHERE user_id = ? AND role = 'Student' AND is_active = 1");
     $studentAccount->execute([$_SESSION['user_id']]);
-    if (!$studentAccount->fetchColumn()) {
+    $account = $studentAccount->fetch();
+    if (!$account || ($_SESSION['student_session_version'] ?? 0) !== (int) $account['student_session_version']) {
         header('Location: /vsuQrLib/actions/logout.php');
         exit;
     }
+    $_SESSION['student_session_version'] = (int) $account['student_session_version'];
+    $_SESSION['must_change_password'] = (int) $account['must_change_password'];
 }
 
 // Require students to change their password first

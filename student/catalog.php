@@ -81,23 +81,6 @@ $categories = $pdo->query("
     <title>Book Catalog | VSU QRLibrary</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
-    <style>
-        .book-cover {
-            height: 220px;
-            width: 100%;
-            object-fit: contain;
-            background: #f8f9fa;
-            padding: 10px;
-        }
-
-        .book-card {
-            transition: transform .2s;
-        }
-
-        .book-card:hover {
-            transform: translateY(-4px);
-        }
-    </style>
     <?php require __DIR__ . '/../includes/library_styles.php'; ?>
 </head>
 
@@ -105,12 +88,12 @@ $categories = $pdo->query("
 
 <?php require __DIR__ . '/../includes/library_navigation.php'; ?>
 
-<div class="container py-5">
+<main class="container py-4">
 
-    <div class="mb-4">
-        <h2 class="fw-bold">Book Catalog</h2>
-        <p class="text-muted">Explore books available in the university library.</p>
-    </div>
+    <header class="student-page-heading">
+        <h1>Book Catalog</h1>
+        <p>Explore books available in the university library.</p>
+    </header>
 
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-body">
@@ -144,8 +127,8 @@ $categories = $pdo->query("
         </div>
     </div>
 
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="fw-bold mb-0">Library Collection</h5>
+    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Library Collection</h2>
         <span id="catalog-filter-message" class="text-muted small" role="status">
             <?= count($books) ?> matching <?= count($books) === 1 ? 'book' : 'books' ?>
         </span>
@@ -155,7 +138,7 @@ $categories = $pdo->query("
         <?php require __DIR__ . '/../includes/student_catalog_cards.php'; ?>
     </div>
 
-</div>
+</main>
 
 <script src="../assets/library-live-filter.js"></script>
 <script>

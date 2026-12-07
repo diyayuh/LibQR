@@ -17,7 +17,7 @@ foreach ($printRecords as $copy) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>QR Label Preview | VSU QRLibrary</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/library-theme.css">
+    <?php require __DIR__ . '/library_styles.php'; ?>
     <link rel="stylesheet" href="../assets/book-copy-labels.css">
 </head>
 <body class="library-theme admin-action-buttons">

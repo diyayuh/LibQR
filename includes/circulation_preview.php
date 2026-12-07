@@ -6,7 +6,7 @@ $bookDetails = [
     'Category' => $book['category_name'] ?? null,
 ];
 $status = $loan ? ($loan['display_status'] === 'Borrowed' ? 'Current' : $loan['display_status']) : $book['status'];
-$statusLabel = $loan ? 'Loan status' : 'Availability status';
+$statusLabel = $loan ? 'Borrowing status' : 'Availability status';
 $personDetails = [];
 if ($person) {
     $personDetails = [
@@ -49,7 +49,7 @@ if ($person) {
             </section>
             <?php if ($personDetails): ?>
                 <section class="circulation-preview-summary" aria-labelledby="circulation-person-heading">
-                    <h3 id="circulation-person-heading">Loan details</h3>
+                    <h3 id="circulation-person-heading">Borrow's Details</h3>
                     <dl class="circulation-preview-details">
                         <?php foreach ($personDetails as $label => $value): ?>
                             <div>
@@ -73,25 +73,11 @@ if ($person) {
                         <button class="btn btn-primary" type="submit" name="action" value="confirm"><?= $mode === 'return' ? 'Confirm Return' : 'Confirm Borrowing' ?></button>
                     </div>
                 </form>
-            <?php elseif ($mode === 'borrow' && ($students || $qrSelection)): ?>
+            <?php elseif ($qrSelection): ?>
                 <form method="post" action="<?= escape($route) ?>">
                     <input type="hidden" name="csrf_token" value="<?= escape($csrf) ?>">
                     <input type="hidden" name="action" value="review_borrow">
-                    <input type="hidden" name="copy_id" value="<?= (int) $copy['copy_id'] ?>">
                     <div class="circulation-preview-fields">
-                        <?php if (!$qrSelection): ?>
-                        <div class="circulation-preview-student">
-                            <label class="form-label" for="circulation-student">Student</label>
-                            <select class="form-select" id="circulation-student" name="student_id" required>
-                                <option value="">Select by student ID or name</option>
-                                <?php foreach ($students as $entry): ?>
-                                    <option value="<?= (int) $entry['student_id'] ?>" <?= $selectedStudent === (int) $entry['student_id'] ? 'selected' : '' ?>>
-                                        <?= escape($entry['school_id'] . ' · ' . $entry['last_name'] . ', ' . $entry['first_name']) ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                        <?php endif; ?>
                         <div>
                             <label class="form-label" for="borrow-date">Borrowing date</label>
                             <input class="form-control" type="date" id="borrow-date" name="borrow_date" value="<?= escape($borrowDate) ?>" required>
@@ -102,15 +88,10 @@ if ($person) {
                         </div>
                     </div>
                     <div class="circulation-preview-actions">
-                        <a class="btn btn-outline-secondary" href="<?= escape($route) ?>">Cancel</a>
+                        <a class="btn btn-outline-secondary" href="scan_qr.php?mode=borrow">Cancel</a>
                         <button class="btn btn-primary" type="submit">Review Borrowing</button>
                     </div>
                 </form>
-            <?php elseif ($mode === 'borrow' && $error === ''): ?>
-                <p class="mb-0">No active Student accounts are available.</p>
-                <div class="circulation-preview-actions">
-                    <a class="btn btn-outline-secondary" href="<?= escape($route) ?>">Cancel</a>
-                </div>
             <?php endif; ?>
         </div>
     </div>

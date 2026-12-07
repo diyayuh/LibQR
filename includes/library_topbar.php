@@ -17,19 +17,17 @@ if (!$isAdmin && !isset($studentDashboardProfile)) {
                 aria-label="Open navigation" aria-controls="librarySidebar" aria-expanded="false">
             <svg class="library-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#menu"></use></svg>
         </button>
+        <img class="library-brand-logo library-topbar-logo" src="../assets/images/libra-logo.png"
+             width="1408" height="768" alt="LibRA">
         <div class="library-topbar-title">
             <small>Visayas State University Isabel</small>
             <strong><?= $sectionName ?></strong>
         </div>
     </div>
-    <?php if ($isAdmin): ?>
-        <?php require __DIR__ . '/admin_account.php'; ?>
-    <?php else: ?>
-        <div class="student-header-actions">
-            <?php if (empty($_SESSION['must_change_password'])): ?>
-                <?php require __DIR__ . '/student_notification_bell.php'; ?>
-            <?php endif; ?>
-            <?php require __DIR__ . '/student_account.php'; ?>
-        </div>
-    <?php endif; ?>
+    <div class="library-header-actions">
+        <?php if (!$isAdmin && empty($_SESSION['must_change_password'])): ?>
+            <?php require __DIR__ . '/student_notification_bell.php'; ?>
+        <?php endif; ?>
+        <?php require __DIR__ . ($isAdmin ? '/admin_account.php' : '/student_account.php'); ?>
+    </div>
 </header>

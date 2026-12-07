@@ -1,6 +1,15 @@
+<?php require_once __DIR__ . '/management_row_actions.php'; ?>
 <?php if (count($students) > 0): ?>
 
     <?php foreach ($students as $student): ?>
+        <?php
+        $studentId = (int) $student['student_id'];
+        $status = studentAccountStatus($student);
+        $actionsId = 'student-actions-' . $studentId;
+        $studentName = $student['first_name'] . ' ' . $student['last_name'];
+        $courseName = studentCourseName((string) ($student['course'] ?? ''));
+        $courseLabel = STUDENT_COURSE_ABBREVIATIONS[$courseName] ?? $courseName;
+        ?>
 
         <tr role="row" data-student-result>
 
@@ -28,7 +37,11 @@
 
             <td role="cell">
                 <div class="student-records-value">
-                    <?= htmlspecialchars($student['course'] ?? '', ENT_QUOTES, 'UTF-8') ?>
+                    <?php if ($courseLabel !== $courseName): ?>
+                        <span title="<?= escape($courseName) ?>"><?= escape($courseLabel) ?></span>
+                    <?php else: ?>
+                        <?= escape($courseLabel) ?>
+                    <?php endif; ?>
                 </div>
             </td>
 
@@ -47,31 +60,20 @@
             <td role="cell">
                 <div class="student-records-value">
 
-                    <?php if ((int) $student['is_active'] === 1): ?>
-
-                        <span class="badge bg-success">
-                            Active
-                        </span>
-
-                    <?php else: ?>
-
-                        <span class="badge bg-danger">
-                            Inactive
-                        </span>
-
-                    <?php endif; ?>
+                    <span class="badge text-bg-<?= ['Active' => 'success', 'Inactive' => 'secondary', 'Pending Verification' => 'warning'][$status] ?>">
+                        <?= escape($status) ?>
+                    </span>
 
                 </div>
             </td>
 
             <td role="cell">
                 <div class="student-records-value">
-                    <div class="d-flex justify-content-center gap-2 record-edit-delete">
-                        <a href="edit_student.php?id=<?= (int) $student['student_id'] ?>"
-                           class="btn btn-sm btn-outline-primary" data-student-dialog="Edit Student">Edit</a>
-                        <a href="delete_student.php?id=<?= (int) $student['student_id'] ?>"
-                           class="btn btn-sm btn-outline-danger" data-student-dialog="Delete Student">Delete</a>
-                    </div>
+                    <?php renderManagementRowActions($actionsId, $studentName, [
+                        ['label' => 'Edit Student', 'icon' => 'edit', 'href' => "edit_student.php?id=$studentId"],
+                        ['label' => 'Reset Password', 'icon' => 'lock', 'href' => "student_account.php?id=$studentId&action=reset"],
+                        ['label' => 'Delete Student', 'icon' => 'delete', 'href' => "delete_student.php?id=$studentId"],
+                    ]); ?>
                 </div>
             </td>
 

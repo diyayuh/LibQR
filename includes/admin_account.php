@@ -5,20 +5,13 @@ if (($_SESSION['role'] ?? '') !== 'Admin') {
 require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/csrf.php';
 $accountUsername = (string) ($_SESSION['username'] ?? 'Administrator');
+$accountHeaderRole = 'Admin';
+$accountHeaderOptions = 'admin-account-options';
 ?>
 <details class="admin-account-menu" data-admin-account>
-    <summary class="admin-account-toggle" aria-label="Admin profile for <?= escape($accountUsername) ?>" aria-controls="admin-account-options">
-        <span class="admin-account-icon">
-            <svg class="library-icon" aria-hidden="true"><use href="../assets/lucide.svg#user"></use></svg>
-        </span>
-        <span class="admin-account-identity">
-            <strong><?= escape($accountUsername) ?></strong>
-            <small>Administrator</small>
-        </span>
-        <svg class="library-icon admin-account-chevron" aria-hidden="true"><use href="../assets/lucide.svg#chevron-down"></use></svg>
-    </summary>
-    <div class="admin-account-dropdown" id="admin-account-options">
-        <div class="admin-account-mobile-identity">
+    <?php require __DIR__ . '/account_header_trigger.php'; ?>
+    <div class="admin-account-dropdown" id="<?= escape($accountHeaderOptions) ?>">
+        <div class="account-dropdown-identity">
             <strong><?= escape($accountUsername) ?></strong><small>Administrator</small>
         </div>
         <button type="button" data-account-dialog-target="admin-profile" aria-haspopup="dialog">

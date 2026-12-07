@@ -114,6 +114,7 @@ if (($_GET['view'] ?? '') === 'rows') {
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
     <?php require __DIR__ . '/../includes/library_styles.php'; ?>
+    <link rel="stylesheet" href="../assets/management-row-actions.css">
 </head>
 
 <body class="library-theme library-shell admin-action-buttons">
@@ -236,6 +237,13 @@ if (($_GET['view'] ?? '') === 'rows') {
 
 </div>
 
+<?php
+$studentActionUseFooterDismiss = true;
+require __DIR__ . '/../includes/student_action_dialog.php';
+?>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+<script src="../assets/management-row-actions.js" defer></script>
+<script src="../assets/student-actions.js?v=<?= substr(hash_file('sha256', __DIR__ . '/../assets/student-actions.js'), 0, 12) ?>" defer></script>
 <script src="../assets/library-live-filter.js"></script>
 <script>
 const bookRows = document.getElementById("book-rows");

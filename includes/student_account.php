@@ -3,6 +3,8 @@ require_once __DIR__ . '/functions.php';
 
 $studentAccountName = trim($studentDashboardProfile['first_name'] . ' ' . $studentDashboardProfile['last_name']);
 $studentAccountRole = $_SESSION['role'];
+$accountHeaderRole = 'Student';
+$accountHeaderOptions = 'student-account-options';
 $studentAccountDetails = [
     'Full Name' => $studentAccountName,
     'Student ID' => $studentDashboardProfile['school_id'],
@@ -13,19 +15,9 @@ $studentAccountDetails = [
 ];
 ?>
 <details class="admin-account-menu" data-student-account>
-    <summary class="admin-account-toggle" aria-label="Student profile for <?= escape($studentAccountName) ?>"
-             aria-controls="student-account-options">
-        <span class="admin-account-icon" aria-hidden="true">
-            <svg class="library-icon"><use href="../assets/lucide.svg#user"></use></svg>
-        </span>
-        <span class="admin-account-identity">
-            <strong><?= escape($studentAccountName) ?></strong>
-            <small><?= escape($studentAccountRole) ?></small>
-        </span>
-        <svg class="library-icon admin-account-chevron" aria-hidden="true"><use href="../assets/lucide.svg#chevron-down"></use></svg>
-    </summary>
-    <div class="admin-account-dropdown" id="student-account-options">
-        <div class="admin-account-mobile-identity">
+    <?php require __DIR__ . '/account_header_trigger.php'; ?>
+    <div class="admin-account-dropdown" id="<?= escape($accountHeaderOptions) ?>">
+        <div class="account-dropdown-identity">
             <strong><?= escape($studentAccountName) ?></strong><small><?= escape($studentAccountRole) ?></small>
         </div>
         <button type="button" data-account-dialog-target="student-profile" aria-haspopup="dialog">

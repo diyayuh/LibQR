@@ -1,18 +1,10 @@
-.student-header-actions {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-    margin-inline-start: auto;
-}
-
 .student-notification-trigger {
     position: relative;
     display: grid;
     place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    border-radius: .75rem;
+    width: var(--library-touch-height);
+    height: var(--library-touch-height);
+    border-radius: var(--library-control-radius);
     color: var(--deep-green, #123b32);
     cursor: pointer;
     list-style: none;
@@ -24,12 +16,11 @@
 
 .student-notification-trigger:hover,
 .student-notification-menu[open] .student-notification-trigger {
-    background: #dceee6;
+    background: var(--library-hover);
 }
 
-.student-notification-trigger:focus-visible,
-.student-notification-action:focus-visible {
-    outline: 2px solid #236b58;
+.student-notification-trigger:focus-visible {
+    outline: 2px solid var(--library-focus);
     outline-offset: 2px;
 }
 
@@ -39,7 +30,7 @@
     min-width: 1.15rem;
     padding: .1rem .23rem;
     border-radius: 1rem;
-    background: #e5ba5c;
+    background: var(--gold);
     color: #263329;
     text-align: center;
     font-size: .67rem;
@@ -53,10 +44,10 @@
     width: min(24rem, calc(100vw - 2rem));
     max-height: min(32rem, 70dvh);
     overflow: auto;
-    border: 1px solid #cadbd2;
-    border-radius: .9rem;
+    border: 1px solid var(--library-border);
+    border-radius: var(--library-card-radius);
     background: var(--glass-surface-solid);
-    color: #19382e;
+    color: var(--text-dark);
     box-shadow: var(--glass-floating-shadow);
 }
 
@@ -75,8 +66,8 @@
 .student-notification-heading h2,
 .student-notification-heading h3 {
     margin: 0;
-    font-size: .94rem;
-    font-weight: 700;
+    font-size: var(--library-card-title-size);
+    font-weight: 600;
 }
 
 .student-notification-list {
@@ -87,58 +78,28 @@
 
 .student-notification-item {
     padding: .75rem .9rem;
-    border-block-start: 1px solid #dae6df;
+    border-block-start: 1px solid var(--library-border);
     overflow-wrap: anywhere;
 }
 
 .student-notification-item.is-unread {
-    background: #edf7f1;
-    box-shadow: inset 3px 0 #c99a39;
+    background: var(--library-table-header);
+    box-shadow: inset 3px 0 var(--gold);
 }
 
 .student-notification-item p {
     margin: .25rem 0;
-    font-size: .9rem;
+    font-size: var(--library-body-size);
 }
 
 .student-notification-item time,
 .student-notification-state {
-    color: #465e53;
-    font-size: .75rem;
+    color: var(--text-muted);
+    font-size: var(--library-support-size);
 }
 
 .student-notification-state {
     font-weight: 600;
-}
-
-.student-notification-action,
-.student-notification-all {
-    color: #185442;
-    font-size: .82rem;
-    font-weight: 600;
-}
-
-.student-notification-action {
-    padding: .32rem .45rem;
-    border: 0;
-    border-radius: .35rem;
-    background: transparent;
-}
-
-.student-notification-action:hover,
-.student-notification-all:hover {
-    background: #deeee6;
-    color: #123b32;
-}
-
-.student-notification-all {
-    display: block;
-    width: 100%;
-    padding: .65rem .9rem;
-    border: 0;
-    border-block-start: 1px solid #dae6df;
-    background: transparent;
-    text-align: center;
 }
 
 .student-notification-panel .student-notification-pagination {
@@ -160,10 +121,6 @@
 }
 
 @media (width < 576px) {
-    .student-header-actions {
-        position: static;
-    }
-
     .student-notification-panel {
         inset-inline-end: .75rem;
     }

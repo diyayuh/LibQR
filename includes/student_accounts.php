@@ -1,10 +1,11 @@
 <?php
 require_once __DIR__ . '/student_qr.php';
 
+const STUDENT_DEFAULT_PASSWORD = 'A1b2C3d4';
+
 function createStudentAccount(PDO $pdo, string $schoolId, string $firstName, string $lastName,
     ?string $email, string $course, string $yearLevel, ?string $storedFirstName = null): string
 {
-    $defaultPassword = 'A1b2C3d4';
     // Generate username from first name
     $usernameBase = strtolower($firstName);
 
@@ -57,7 +58,7 @@ function createStudentAccount(PDO $pdo, string $schoolId, string $firstName, str
 
     // Hash the default password
     $hashedPassword = password_hash(
-        $defaultPassword,
+        STUDENT_DEFAULT_PASSWORD,
         PASSWORD_DEFAULT
     );
 

@@ -4,7 +4,7 @@
 
         <div class="col-sm-6 col-md-4 col-lg-3" data-catalog-result>
 
-            <div class="card book-card border-0 shadow-sm h-100">
+            <div class="card h-100">
 
                 <?php
                 $cover = $book['cover_image'] ?? '';
@@ -14,18 +14,18 @@
                 <?php if ($cover && is_file(__DIR__ . '/../uploads/book_covers/' . basename($cover))): ?>
                     <img
                         src="<?= e($coverPath) ?>"
-                        class="book-cover"
+                        class="library-book-cover"
                         alt="<?= e($book['title']) ?>"
                     >
                 <?php else: ?>
-                    <div class="book-cover d-flex align-items-center justify-content-center">
+                    <div class="library-book-cover d-flex align-items-center justify-content-center">
                         <span class="text-muted">No Cover Available</span>
                     </div>
                 <?php endif; ?>
 
                 <div class="card-body d-flex flex-column">
 
-                    <h6 class="fw-bold"><?= e($book['title']) ?></h6>
+                    <h3 class="card-title"><?= e($book['title']) ?></h3>
 
                     <p class="text-muted small mb-2">
                         By <?= e($book['author']) ?>
@@ -74,7 +74,7 @@
     <div class="col-12">
         <div class="card border-0 shadow-sm">
             <div class="card-body text-center py-5">
-                <h5>No books found</h5>
+                <h3 class="card-title">No books found</h3>
                 <p class="text-muted mb-0">
                     Try another search term or category.
                 </p>

@@ -12,7 +12,8 @@ $menuSections = $isAdmin ? [
         ['Book Copies', 'book_copies.php', 'library', ['generate_qr_codes.php']],
     ],
     'People' => [
-        ['Student Management', 'students.php', 'users', ['add_student.php', 'edit_student.php', 'delete_student.php']],
+        ['Student Management', 'students.php', 'users', ['add_student.php', 'edit_student.php', 'delete_student.php', 'student_account.php']],
+        ['Student QR Management', 'student_qr_management.php', 'qr-code', []],
     ],
     'Circulation' => [
         ['Borrowing Records', 'borrowings.php', 'book-up', ['add_borrowing.php']],
@@ -35,13 +36,11 @@ $menuSections = $isAdmin ? [
 
 <aside class="library-sidebar<?= $isAdmin ? ' library-admin-sidebar' : '' ?>" id="librarySidebar"
        data-sidebar-drawer aria-label="<?= $sectionName ?>">
-    <button type="button" data-sidebar-close aria-label="Close navigation" hidden>
-        <svg class="library-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#x"></use></svg>
-    </button>
-
     <div class="library-brand" aria-label="LibRA, VSU QRLibrary">
-        <svg class="library-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#book-open"></use></svg>
-        <span>LibRA<small>VSU QRLIBRARY</small></span>
+        <span class="library-brand-logo-panel">
+            <img class="library-brand-logo" src="../assets/images/libra-logo.png" width="1408" height="768" alt="LibRA">
+        </span>
+        <small>VSU QRLibrary</small>
     </div>
 
     <nav aria-label="Main menu">
@@ -77,10 +76,6 @@ $menuSections = $isAdmin ? [
                     <span>Terms of Use</span>
                 </a>
             </nav>
-            <button type="button" class="library-sidebar-logout" data-sidebar-logout aria-haspopup="dialog">
-                <svg class="library-icon" aria-hidden="true"><use href="../assets/lucide.svg#log-out"></use></svg>
-                <span>Logout</span>
-            </button>
         </div>
     <?php endif; ?>
 

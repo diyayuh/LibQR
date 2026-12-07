@@ -29,13 +29,12 @@
 }
 
 .circulation-modes a[aria-current="page"] {
-    background: var(--glass-button);
+    background: var(--library-hover);
     box-shadow: inset 0 -2px var(--gold);
-    color: #fff;
 }
 
 .circulation-modes a:focus-visible {
-    outline: 2px solid #8c671f;
+    outline: 2px solid var(--library-focus);
     outline-offset: 2px;
 }
 
@@ -60,10 +59,10 @@
     padding: 0;
     overflow: auto;
     border: 0;
-    border-radius: 25px;
+    border-radius: var(--library-modal-radius);
     background: transparent;
     color: var(--text-dark);
-    box-shadow: 0 24px 70px rgba(18, 59, 50, .25);
+    box-shadow: var(--glass-floating-shadow);
 }
 
 .circulation-preview::backdrop {
@@ -83,7 +82,7 @@
 
 .circulation-preview-header h2 {
     margin: 0;
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .circulation-preview-close {
@@ -181,10 +180,6 @@
 
 .circulation-preview-fields {
     gap: .75rem;
-}
-
-.circulation-preview-student {
-    grid-column: 1 / -1;
 }
 
 .circulation-preview-fields .form-control {

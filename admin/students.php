@@ -2,6 +2,9 @@
 
 require_once __DIR__ . '/../includes/auth_check.php';
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../includes/functions.php';
+require_once __DIR__ . '/../includes/student_admin.php';
+require_once __DIR__ . '/../includes/student_options.php';
 
 if ($_SESSION['role'] !== 'Admin') {
     header('Location: /vsuQrLib/index.php');
@@ -19,6 +22,10 @@ if (isset($_GET['added'])) {
     $success = 'Student deleted successfully.';
 } elseif (isset($_GET['updated'])) {
     $success = 'Student information updated successfully!';
+} elseif (($_GET['account'] ?? '') === 'activate') {
+    $success = 'Student account activated.';
+} elseif (($_GET['account'] ?? '') === 'deactivate') {
+    $success = 'Student account deactivated.';
 }
 
 // Fetch registered students
@@ -32,9 +39,10 @@ $sql = "
         s.course,
         s.year_level,
         u.username,
-        u.is_active
+        u.is_active,
+        " . STUDENT_PENDING_SQL . " AS pending_verification
     FROM students s
-    INNER JOIN users u ON s.user_id = u.user_id
+    INNER JOIN users u ON s.user_id = u.user_id AND u.role = 'Student'
 ";
 
 $params = [];
@@ -77,13 +85,14 @@ if (($_GET['view'] ?? '') === 'rows') {
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
     <?php require __DIR__ . '/../includes/library_styles.php'; ?>
+    <link rel="stylesheet" href="../assets/management-row-actions.css">
 </head>
 
 <body class="library-theme library-shell admin-action-buttons">
 
 <?php require __DIR__ . '/../includes/library_navigation.php'; ?>
 
-<main class="container py-4">
+<main class="container-fluid px-3 px-lg-4 py-4">
 
     <!-- Page Header -->
     <header class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -97,6 +106,7 @@ if (($_GET['view'] ?? '') === 'rows') {
         </div>
 
         <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-primary" href="student_qr_management.php">Student QR Management</a>
             <a class="btn btn-outline-primary" href="bulk_import.php?type=students">Bulk Import</a>
             <a href="add_student.php" class="btn btn-primary" data-student-dialog="Add Student" aria-haspopup="dialog">
                 + Add Student
@@ -171,31 +181,25 @@ if (($_GET['view'] ?? '') === 'rows') {
 
 </main>
 
-<div class="modal fade" id="student-action-dialog" tabindex="-1" aria-labelledby="student-action-title" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title fs-5" id="student-action-title"></h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">
-                    <svg class="library-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#x"></use></svg>
-                </button>
-            </div>
-            <div class="modal-body" id="student-action-body"></div>
-        </div>
-    </div>
-</div>
+<?php
+$studentActionUseFooterDismiss = true;
+require __DIR__ . '/../includes/student_action_dialog.php';
+?>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
-<script src="../assets/student-registration.js" defer></script>
-<script src="../assets/student-actions.js" defer></script>
+<script src="../assets/student-registration.js?v=<?= substr(hash_file('sha256', __DIR__ . '/../assets/student-registration.js'), 0, 12) ?>" defer></script>
+<script src="../assets/student-actions.js?v=<?= substr(hash_file('sha256', __DIR__ . '/../assets/student-actions.js'), 0, 12) ?>" defer></script>
+<script src="../assets/management-row-actions.js" defer></script>
 <script src="../assets/library-live-filter.js"></script>
 <script>
 const studentRows = document.getElementById('student-rows');
+const studentResults = document.getElementById('student-results');
+
 bindLibraryLiveFilter({
     form: document.getElementById('student-filters'),
     search: document.getElementById('student-search'),
     rows: studentRows,
-    results: document.getElementById('student-results'),
+    results: studentResults,
     message: document.getElementById('student-filter-message'),
     countRows: () => {
         const count = studentRows.querySelectorAll('[data-student-result]').length;

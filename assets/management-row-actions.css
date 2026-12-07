@@ -1,0 +1,78 @@
+.management-actions-trigger .library-icon {
+    width: 1.125rem;
+    height: 1.125rem;
+    fill: currentColor;
+    stroke: none;
+}
+
+.library-theme .management-actions-trigger:has(+ :popover-open) {
+    background: var(--library-hover);
+}
+
+.management-row-actions :is(a, button):focus-visible {
+    outline: 2px solid var(--library-focus);
+    outline-offset: -2px;
+}
+
+.management-row-actions {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    width: min(12rem, calc(100vw - 16px));
+    padding: .3rem;
+    overflow-y: auto;
+    border: 1px solid var(--library-border);
+    border-radius: var(--library-card-radius);
+    background: var(--glass-surface-solid);
+    box-shadow: var(--glass-floating-shadow);
+}
+
+.management-row-actions :is(a, button) {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    min-height: 2.75rem;
+    width: 100%;
+    padding: .45rem .65rem;
+    border: 0;
+    border-radius: .55rem;
+    background: transparent;
+    color: var(--deep-green);
+    font-size: var(--library-body-size);
+    font-weight: 600;
+    text-align: left;
+    text-decoration: none;
+}
+
+.management-row-actions :is(a, button):not(:disabled):is(:hover, :focus-visible) {
+    background: var(--library-hover);
+}
+
+.management-row-actions .management-action-delete {
+    color: var(--library-danger);
+}
+
+.management-row-actions .management-action-delete:not(:disabled):is(:hover, :focus-visible) {
+    background: var(--library-danger-hover);
+}
+
+.management-row-actions button:disabled {
+    opacity: .48;
+}
+
+@media (prefers-reduced-transparency: no-preference) {
+    .management-row-actions {
+        background: var(--glass-floating);
+        backdrop-filter: blur(12px);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .management-row-actions:popover-open {
+        animation: library-menu-appear var(--glass-interaction-duration) ease-out;
+    }
+
+    .management-row-actions :is(a, button) {
+        transition: background-color var(--glass-interaction-duration) ease;
+    }
+}

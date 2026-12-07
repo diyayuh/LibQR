@@ -102,31 +102,6 @@ $cards = [
 
 
     <style>
-        :root {
-            --deep-green: #123b32;
-            --forest-green: #1c5948;
-            --teal: #278b7c;
-            --gold: #d5ad53;
-            --light-bg: #f2f6f3;
-            --text-dark: #20372f;
-            --text-muted: #536a60;
-        }
-
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            min-height: 100vh;
-            font-family: -apple-system, BlinkMacSystemFont,
-                "SF Pro Display", "SF Pro Text",
-                "Helvetica Neue", Arial, sans-serif;
-
-
-            color: var(--text-dark);
-        }
-
         /* MAIN CONTENT */
 
         .main-content {
@@ -146,26 +121,45 @@ $cards = [
         }
 
         .page-heading h1 {
-            font-size: clamp(25px, 3vw, 32px);
-            font-weight: 800;
-            letter-spacing: -1px;
             margin-bottom: 7px;
-            color: var(--deep-green);
         }
 
         .page-heading p {
-            color: var(--text-muted);
+            color: var(--bs-secondary-color);
             font-size: 14px;
             margin: 0;
         }
 
-        .heading-accent {
-            display: inline-block;
-            width: 38px;
-            height: 4px;
-            border-radius: 10px;
-            background: linear-gradient(90deg, var(--forest-green), var(--gold));
-            margin-bottom: 13px;
+        .dashboard-quick-panel {
+            width: min(100%, 21rem);
+            padding: .875rem;
+        }
+
+        .dashboard-quick-panel .quick-panel-title {
+            margin: 0 0 .45rem;
+            padding-inline: .35rem;
+            font-size: var(--library-card-title-size);
+        }
+
+        .quick-panel-shortcuts {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: .25rem;
+        }
+
+        .dashboard-quick-panel .btn.quick-panel-shortcut {
+            flex-direction: column;
+            min-width: 0;
+            min-height: 3.75rem;
+            gap: .35rem;
+            padding: .45rem .25rem;
+            text-align: center;
+            overflow-wrap: anywhere;
+        }
+
+        .quick-panel-shortcut .library-icon {
+            width: 1.25rem;
+            height: 1.25rem;
         }
 
         /* STATISTICS */
@@ -176,25 +170,6 @@ $cards = [
             align-content: center;
             column-gap: 8px;
             height: 100%;
-            position: relative;
-            overflow: hidden;
-            padding: 8px 12px;
-            border-radius: 15px;
-            background: rgba(255,255,255,.83);
-            border: 1px solid rgba(255,255,255,.95);
-            box-shadow: 0 9px 30px rgba(31,73,57,.055);
-        }
-
-        .stat-card::after {
-            content: "";
-            position: absolute;
-            width: 90px;
-            height: 90px;
-            border-radius: 50%;
-            right: -40px;
-            top: -40px;
-            background: var(--card-tint);
-            opacity: .5;
         }
 
         .stat-card .stat-icon {
@@ -203,119 +178,48 @@ $cards = [
             align-self: center;
             width: 28px;
             height: 28px;
-            border-radius: 8px;
             display: flex;
             justify-content: center;
             align-items: center;
-            background: var(--card-tint);
             color: var(--card-color);
             font-size: 16px;
-            position: relative;
-            z-index: 1;
         }
 
         .stat-card .stat-value {
             grid-column: 1;
-            grid-row: 1;
-            font-size: 2rem;
-            font-weight: 800;
+            grid-row: 2;
             font-variant-numeric: lining-nums tabular-nums;
             letter-spacing: -.025em;
-            color: var(--card-color);
             line-height: 1.05;
-            position: relative;
-            z-index: 1;
         }
 
         .stat-title {
             grid-column: 1;
-            grid-row: 2;
+            grid-row: 1;
             font-size: .8rem;
-            font-weight: 700;
-            color: var(--text-dark);
             line-height: 1.25;
-            position: relative;
-            z-index: 1;
         }
 
         .green {
             --card-color: #24704f;
-            --card-tint: #e1f1e7;
         }
 
         .teal {
             --card-color: #17675f;
-            --card-tint: #dff2ef;
         }
 
         .gold {
             --card-color: #775917;
-            --card-tint: #f8efd9;
         }
 
         .red {
             --card-color: #a13f37;
-            --card-tint: #f9e7e5;
-        }
-
-        /* WELCOME PANEL */
-
-        .welcome-panel {
-            position: relative;
-            overflow: hidden;
-            margin-bottom: 28px;
-            padding: 32px;
-            border-radius: 23px;
-            color: white;
-
-            background: linear-gradient(
-                115deg,
-                #174b3e,
-                #237b68 75%,
-                #2b8e7d
-            );
-
-            box-shadow: 0 12px 30px rgba(23,75,62,.15);
-        }
-
-        .welcome-panel::after {
-            content: "";
-            position: absolute;
-            width: 230px;
-            height: 230px;
-            border-radius: 50%;
-            border: 1px solid rgba(255,255,255,.12);
-            right: -55px;
-            top: -105px;
-
-            box-shadow:
-                0 0 0 25px rgba(255,255,255,.035),
-                0 0 0 50px rgba(255,255,255,.025);
-        }
-
-        .welcome-content {
-            position: relative;
-            z-index: 1;
-            max-width: 650px;
-        }
-
-        .welcome-panel h2 {
-            font-size: 23px;
-            font-weight: 750;
-            margin-bottom: 10px;
-        }
-
-        .welcome-panel p {
-            color: rgba(255,255,255,.76);
-            font-size: 13px;
-            line-height: 1.8;
-            margin: 0;
         }
 
         .page-footer {
             text-align: center;
-            color: #98a79f;
-            font-size: 11px;
+            color: var(--text-muted);
+            font-size: var(--library-support-size);
             margin-top: 35px;
             padding-bottom: 12px;
         }
@@ -326,19 +230,23 @@ $cards = [
             }
         }
 
+        @media (992px <= width < 1200px) {
+            .main-content {
+                padding: 1.5rem;
+            }
+        }
+
         @media (max-width: 576px) {
+            .dashboard-quick-panel {
+                width: 100%;
+            }
 
             .stat-card.dashboard-tile {
                 grid-template-columns: minmax(0, 1fr);
-                padding: 8px 10px;
             }
 
             .stat-card .stat-icon {
                 display: none;
-            }
-
-            .stat-card .stat-value {
-                font-size: 1.875rem;
             }
 
             .main-content {
@@ -349,17 +257,6 @@ $cards = [
                 margin-bottom: 25px;
             }
 
-            .page-heading h1 {
-                font-size: 25px;
-            }
-
-            .welcome-panel {
-                padding: 24px;
-            }
-
-            .welcome-panel h2 {
-                font-size: 20px;
-            }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -389,64 +286,46 @@ require __DIR__ . '/../includes/library_navigation.php';
         <div class="alert alert-success" role="status">Password changed successfully.</div>
     <?php endif; ?>
 
-    <!-- Welcome Panel -->
-    <section class="welcome-panel">
-
-        <div class="welcome-content">
-
-
-            <h2>Welcome to LibRA!</h2>
-
-            <p>
-                Your Digital Library, One Scan Away.
-                Manage books, categories, physical book copies,
-                student accounts, borrowing transactions,
-                returns, overdue books, and library reports
-                through your administrative dashboard.
-            </p>
-
-        </div>
-
-    </section>
-
-    <!-- Heading -->
-    <section class="page-heading d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <header class="page-heading library-dashboard-intro">
         <div>
-            <span class="heading-accent"></span>
             <h1>Admin Dashboard</h1>
-            <p>Here's an overview of your library's current activity.</p>
+            <p>Review circulation and inventory, or start a library task.</p>
         </div>
-        <nav class="card shadow-sm" aria-labelledby="quick-actions-heading">
-            <div class="card-header">
-                <h2 class="small fw-semibold mb-0" id="quick-actions-heading">Quick Actions</h2>
-            </div>
-            <div class="card-body d-flex flex-wrap gap-2 p-2">
-                <a class="btn btn-primary" href="scan_qr.php?mode=borrow">
-                    <svg class="library-icon me-1" aria-hidden="true"><use href="../assets/lucide.svg#book-up"></use></svg>Borrow
+        <nav class="card dashboard-quick-panel" aria-labelledby="quick-panel-heading">
+            <h2 class="quick-panel-title" id="quick-panel-heading">Quick Panel</h2>
+            <div class="quick-panel-shortcuts">
+                <a class="btn quick-panel-shortcut" href="scan_qr.php?mode=borrow">
+                    <svg class="library-icon" aria-hidden="true"><use href="../assets/lucide.svg#book-up"></use></svg>
+                    <span>Borrow</span>
                 </a>
-                <a class="btn btn-outline-primary" href="add_book.php">
-                    <svg class="library-icon me-1" aria-hidden="true"><use href="../assets/lucide.svg#book"></use></svg>Add Book
+                <a class="btn quick-panel-shortcut" href="add_book.php">
+                    <svg class="library-icon" aria-hidden="true"><use href="../assets/lucide.svg#book"></use></svg>
+                    <span>Add Book</span>
                 </a>
-                <a class="btn btn-outline-primary" href="add_student.php">
-                    <svg class="library-icon me-1" aria-hidden="true"><use href="../assets/lucide.svg#users"></use></svg>Add Student
+                <a class="btn quick-panel-shortcut" href="add_student.php">
+                    <svg class="library-icon" aria-hidden="true"><use href="../assets/lucide.svg#users"></use></svg>
+                    <span>Add Student</span>
                 </a>
             </div>
         </nav>
+    </header>
+
+    <section class="dashboard-overview" aria-labelledby="dashboard-overview-title">
+        <h2 id="dashboard-overview-title">Library overview</h2>
+        <div class="dashboard-stat-grid">
+            <?php foreach ($cards as [$title, $value, $icon, $color, $href]): ?>
+                <a class="stat-card dashboard-tile <?= $color ?>" href="<?= escape($href) ?>">
+                    <div class="stat-title"><?= escape($title) ?></div>
+                    <div class="stat-value"><?= number_format($value) ?></div>
+                    <span class="stat-icon" aria-hidden="true">
+                        <svg class="library-icon"><use href="../assets/lucide.svg#<?= $icon ?>"></use></svg>
+                    </span>
+                </a>
+            <?php endforeach; ?>
+        </div>
     </section>
 
-    <section class="dashboard-stat-grid" aria-label="Library statistics">
-        <?php foreach ($cards as [$title, $value, $icon, $color, $href]): ?>
-            <a class="stat-card dashboard-tile <?= $color ?>" href="<?= escape($href) ?>">
-                <div class="stat-value"><?= number_format($value) ?></div>
-                <div class="stat-title"><?= escape($title) ?></div>
-                <span class="stat-icon" aria-hidden="true">
-                    <svg class="library-icon"><use href="../assets/lucide.svg#<?= $icon ?>"></use></svg>
-                </span>
-            </a>
-        <?php endforeach; ?>
-    </section>
-
-    <div class="row g-3 mt-2">
+    <div class="row g-3 mt-2 library-dashboard-details">
         <div class="col-12 col-xl-8">
             <section class="card h-100" aria-labelledby="recent-borrowings-heading">
                 <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">

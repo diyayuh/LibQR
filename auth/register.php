@@ -230,7 +230,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <title>Student Registration | VSU QRLibrary</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/library-theme.css">
+    <?php require __DIR__ . '/../includes/library_styles.php'; ?>
 </head>
 
 <body class="library-theme">
@@ -241,7 +241,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
          style="width: 100%; max-width: 550px;">
 
         <div class="text-center mb-4">
-            <h3 class="fw-bold">VSU QRLibrary</h3>
+            <h1>VSU QRLibrary</h1>
             <p class="text-muted">Create your student account</p>
         </div>
 

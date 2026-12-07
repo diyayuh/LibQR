@@ -21,17 +21,17 @@ $policySections = [
         'VSU QRLibrary stores password hashes and checks your password against its hash during sign-in. Keep your password private and sign out when you finish using a shared device.',
     ]],
     'circulation' => ['Borrowing and return records', [
-        'The system links each loan to a student, a specific book copy, and the account that processed the loan. It records the borrowing date, due date, return date when applicable, and transaction status. Students can review their own history. Staff use these records to process returns, identify overdue items, and prepare library reports.',
+        'The system links each borrowing record to a student, a specific book copy, and the account that processed the borrowing. It records the borrowing date, due date, return date when applicable, and transaction status. Students can review their own history. Staff use these records to process returns, identify overdue items, and prepare library reports.',
     ]],
     'qr-codes' => ['QR codes', [
-        'A QR label represents a book copy. Staff scan the label to look up the copy and confirm the relevant loan or return in VSU QRLibrary. The system links the copy to the student in the circulation record when staff process the loan.',
+        'A QR label represents a book copy. Staff scan the label to look up the copy and confirm the relevant borrowing or return in VSU QRLibrary. The system links the copy to the student in the circulation record when staff record the borrowing.',
         'Each student account also has a separate identification QR code. It contains a random identifier linked to the account. The system stores its lookup hash and an encrypted copy so you can display, download, or print the same QR. Library staff can use it to identify your account when borrowing. Returning a book requires the book copy QR.',
     ]],
     'activity' => ['Activity and notification records', [
-        'In-system notifications record events such as borrowing, returns, upcoming due dates, and overdue loans, along with when a notification was created and marked as read. Loan email delivery records can include the recipient address, student name, book title, send status, timestamps, and error details. Application error logs can also record technical details when an operation fails.',
+        'In-system notifications record events such as borrowing, returns, upcoming due dates, and overdue borrowings, along with when a notification was created and marked as read. Borrowing email delivery records can include the recipient address, student name, book title, send status, timestamps, and error details. Application error logs can also record technical details when an operation fails.',
     ]],
     'processing' => ['How information is used', [
-        'The system uses this information to create and verify student accounts, manage sign-in, identify borrowers, track book copies and loan history, send library notices, support reporting, and diagnose operational errors.',
+        'The system uses this information to create and verify student accounts, manage sign-in, identify borrowers, track book copies and borrowing history, send library notices, support reporting, and diagnose operational errors.',
     ]],
     'storage' => ['Data storage and protection', [
         'Account, verification, circulation, and notification records are stored in the system database. The application uses password and verification-code hashing, session controls, role checks, and request validation where implemented to protect account and transaction operations.',
@@ -40,7 +40,7 @@ $policySections = [
         'Students can view account and circulation information associated with their own account. Staff using authorized administrator accounts can access student profiles, borrowing and return records, reports, and notification tools for library operations.',
     ]],
     'services' => ['Third-party email delivery', [
-        'VSU QRLibrary uses PHPMailer to send email through the Brevo SMTP relay. Brevo receives the address, recipient name, and message contents needed for delivery. Verification messages contain the verification code. Loan notices can contain book and due-date details.',
+        'VSU QRLibrary uses PHPMailer to send email through the Brevo SMTP relay. Brevo receives the address, recipient name, and message contents needed for delivery. Verification messages contain the verification code. Borrowing notices can contain book and due-date details.',
     ]],
     'retention' => ['Retention and deletion', [
         'Verification codes expire after five minutes, and the application removes verification records on successful verification. Verification expiry controls whether a code can be used. The student-management workflow preserves student profiles and their linked accounts when borrowing history exists. Contact the library about retention periods and how to request deletion or restriction of your records.',
