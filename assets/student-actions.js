@@ -68,7 +68,7 @@
             openMenu.hidePopover();
         }
         title.textContent = link.dataset.studentDialog;
-        body.textContent = 'Loading student record…';
+        body.textContent = 'Loading…';
         body.setAttribute('aria-busy', 'true');
         updateDismissControls();
         modal.show(trigger);
@@ -83,7 +83,7 @@
                 showForm(html);
             } else {
                 body.replaceChildren();
-                showError(response.status === 404 ? 'Student record not found.' : 'Could not load this action. Close the dialog and try again.');
+                showError(response.status === 404 ? 'Record not found.' : 'Could not load this action. Close the dialog and try again.');
             }
         } catch (error) {
             if (request.signal.aborted) return;
@@ -135,7 +135,7 @@
                 showError(response.status === 403 ? 'Refresh the page and try again.' : 'Could not complete this action.');
             }
         } catch {
-            showError('Could not confirm the result. Check the student list before trying again.');
+            showError('Could not confirm the result. Check the list before trying again.');
         } finally {
             saving = false;
             submit.disabled = false;

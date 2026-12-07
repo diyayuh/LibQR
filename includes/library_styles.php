@@ -8,3 +8,9 @@
 <?php endif; ?>
 <?php $libraryInterfaceVersion = substr(hash_file('sha256', __DIR__ . '/../assets/library-interface.css'), 0, 12); ?>
 <link rel="stylesheet" href="<?= $libraryAssetPath ?? '../assets/' ?>library-interface.css?v=<?= $libraryInterfaceVersion ?>">
+<?php $libraryBackgroundVersion = filemtime(__DIR__ . '/../assets/images/vsu-background.png'); ?>
+<style>
+    :root {
+        --library-background-image: url("<?= htmlspecialchars($libraryAssetPath ?? '../assets/', ENT_QUOTES, 'UTF-8') ?>images/vsu-background.png?v=<?= $libraryBackgroundVersion ?>");
+    }
+</style>

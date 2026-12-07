@@ -5,10 +5,11 @@
         --library-tile-fill: rgba(255, 254, 251, .90);
         --library-table-fill: var(--library-tile-fill);
         --library-table-heading-fill: var(--library-table-header);
-        --library-card-blur: blur(12px);
-        --library-card-fill: rgba(10, 28, 20, .88);
-        --library-card-band: #465b51;
-        --library-rail: #eeede4;
+        --library-card-blur: blur(10px);
+        --library-card-fill: rgba(13, 25, 20, .78);
+        --library-card-border: #84968d;
+        --library-card-band: rgba(255, 255, 255, .09);
+        --library-rail: #fffefb;
         --library-ink: #182821;
         --library-accent: #285544;
         --library-accent-strong: #193f31;
@@ -137,9 +138,9 @@
     }
 
     .library-sidebar a[aria-current] {
-        background: #dbe6d9;
+        background: #fff2bf;
         color: var(--library-accent-strong);
-        box-shadow: none;
+        box-shadow: inset 3px 0 #e5b73c;
         font-weight: 650;
     }
 
@@ -178,6 +179,11 @@
         color: var(--library-card-foreground);
         -webkit-backdrop-filter: var(--library-card-blur);
         backdrop-filter: var(--library-card-blur);
+    }
+
+    .library-theme .card:not(.bg-light, .bg-white) {
+        outline: 1px solid var(--library-card-border);
+        outline-offset: -1px;
     }
 
     .library-theme .card-header {
@@ -307,18 +313,30 @@
         overflow: hidden;
     }
 
-    .dashboard-overview .stat-card.dashboard-tile {
-        min-height: 5.5rem;
-        align-content: center;
-        padding: .75rem .875rem;
+    .library-theme .dashboard-overview :is(.dashboard-stat-grid, .student-loan-summary) {
+        gap: .875rem;
+        overflow: visible;
         border: 0;
-        border-radius: 0;
-        background: transparent;
+        background: none;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+
+    .dashboard-overview :is(.stat-card.dashboard-tile, .student-loan-summary > div) {
+        min-height: 7rem;
+        align-content: center;
+        padding: 1rem;
+        border: 1px solid var(--library-card-border);
+        border-radius: var(--library-card-radius);
+        background: var(--library-card-fill);
+        -webkit-backdrop-filter: var(--library-card-blur);
+        backdrop-filter: var(--library-card-blur);
         color: inherit;
     }
 
-    .dashboard-overview .dashboard-tile:hover {
-        background: var(--library-table-hover);
+    .dashboard-overview .stat-card.dashboard-tile:hover {
+        background: #20382d;
+        border-color: #d2e0d7;
     }
 
     .dashboard-overview .dashboard-tile:focus-visible {
@@ -333,18 +351,18 @@
 
     .dashboard-overview .dashboard-tile .stat-value {
         color: inherit;
-        font-size: 1.625rem;
+        font-size: 1.875rem;
         font-weight: 700;
     }
 
-    .dashboard-overview .dashboard-tile.red .stat-value {
+    .dashboard-overview :is(.dashboard-tile.red .stat-value, .student-loan-overdue) {
         color: #ffd0cb;
     }
 
     .dashboard-overview .dashboard-tile .stat-icon {
         border-radius: var(--library-control-radius);
-        background: transparent;
-        color: var(--bs-secondary-color);
+        background: #dcefe5;
+        color: var(--deep-green);
     }
 
     .library-dashboard-details .card-body:has(> .table-responsive) {
@@ -358,11 +376,6 @@
 
     .dashboard-overview .student-loan-summary {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        overflow: hidden;
-    }
-
-    .student-loan-summary > div {
-        padding: .875rem 1rem;
     }
 
     .student-loan-summary dt {
@@ -382,6 +395,10 @@
         max-width: 58rem;
     }
 
+    .library-theme .student-dashboard .student-page-heading p {
+        color: var(--bs-secondary-color);
+    }
+
     .student-dashboard-resources {
         display: grid;
         align-items: start;
@@ -396,18 +413,18 @@
         min-height: var(--library-touch-height);
         padding: .75rem 0;
         border-block-end: 1px solid var(--library-border);
-        color: rgb(var(--bs-link-color-rgb));
+        color: var(--library-card-foreground);
         font-weight: 600;
         text-decoration: none;
     }
 
-    .dashboard-resource-list a:hover {
-        background: var(--library-hover);
-        color: var(--library-accent-strong);
+    .dashboard-resource-list a:is(:hover, :focus-visible) {
+        background: var(--library-table-hover);
+        color: var(--library-card-foreground);
     }
 
     .dashboard-resource-list a:focus-visible {
-        outline: 2px solid var(--library-focus);
+        outline: 2px solid var(--library-card-border);
         outline-offset: 2px;
     }
 
@@ -423,6 +440,47 @@
 
         .student-dashboard-resources {
             grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        }
+    }
+
+    @media (min-width: 992px) {
+        body.library-theme.library-shell {
+            --library-header-height: 4.75rem;
+            --sidebar-width: clamp(14rem, 21vw, 17rem);
+            padding-block-start: var(--library-header-height);
+        }
+
+        body.library-theme.library-shell::before {
+            background-image: linear-gradient(90deg, rgba(8, 23, 16, .66), rgba(8, 23, 16, .24)),
+                var(--library-background-image);
+        }
+
+        .library-shell .library-topbar {
+            position: fixed;
+            z-index: 1031;
+            inset: 0 0 auto;
+            min-height: var(--library-header-height);
+            margin: 0;
+            padding: .75rem 1.5rem;
+            border: 0;
+            border-block-end: 1px solid var(--library-border);
+            border-radius: 0;
+            background: var(--library-surface);
+        }
+
+        .library-shell .library-topbar-logo {
+            display: block;
+            width: 7.5rem;
+            height: 3.125rem;
+            object-fit: cover;
+        }
+
+        .library-shell .library-sidebar {
+            inset-block-start: var(--library-header-height);
+        }
+
+        .library-shell .library-sidebar .library-brand {
+            display: none;
         }
     }
 

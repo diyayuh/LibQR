@@ -173,13 +173,6 @@ body.library-theme.login-page:has(.login-wrapper) {
     color: var(--library-heading-color);
 }
 
-@media (min-width: 768px) {
-    .login-page .login-wrapper {
-        justify-items: start;
-        padding-inline: clamp(2rem, 8vw, 9rem);
-    }
-}
-
 @media (max-width: 360px) {
     .login-page .login-wrapper {
         padding: .75rem;

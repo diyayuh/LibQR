@@ -144,7 +144,7 @@ if (($_GET['view'] ?? '') === 'rows') {
                 <div class="d-flex flex-wrap gap-2">
                     <a class="btn btn-outline-primary" href="bulk_import.php?type=books">Bulk Import</a>
                     <a href="add_book.php"
-                       class="btn btn-primary">
+                       class="btn btn-primary" data-student-dialog="Add New Book" aria-haspopup="dialog">
                         + Add New Book
                     </a>
                 </div>

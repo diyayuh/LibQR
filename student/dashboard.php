@@ -195,13 +195,13 @@ require __DIR__ . '/../includes/library_navigation.php';
             </div>
             <div>
                 <dt>Overdue books</dt>
-                <dd<?= $overdueCount > 0 ? ' class="text-danger"' : '' ?>><?= $overdueCount ?></dd>
+                <dd<?= $overdueCount > 0 ? ' class="student-loan-overdue"' : '' ?>><?= $overdueCount ?></dd>
             </div>
         </dl>
     </section>
 
     <div class="student-dashboard-resources">
-        <nav class="dashboard-resource-list" aria-labelledby="my-library-heading">
+        <nav class="card dashboard-resource-list p-3" aria-labelledby="my-library-heading">
             <h2 id="my-library-heading">My Library</h2>
             <a href="catalog.php">
                 <svg class="library-icon" aria-hidden="true"><use href="../assets/lucide.svg#book-open"></use></svg>
