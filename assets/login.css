@@ -9,6 +9,11 @@ body.library-theme.login-page::before {
     background-position: 70% center;
 }
 
+body.library-theme.login-page:has(.login-wrapper) {
+    font-family: var(--library-font);
+    font-size: .9375rem;
+}
+
 .login-page .login-wrapper {
     display: grid;
     min-height: 100vh;
@@ -71,7 +76,7 @@ body.library-theme.login-page::before {
     padding-inline: 2.375rem 2.875rem;
     border-color: #718b7c;
     border-radius: .625rem;
-    background: rgba(255, 255, 255, .64);
+    background: var(--library-surface);
     color: #182821;
     font-size: 1rem;
     box-shadow: none;
