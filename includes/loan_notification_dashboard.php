@@ -37,7 +37,7 @@ try {
         }
     }
 } catch (PDOException $exception) {
-    $notificationNotice = $exception->getCode() === '42S02'
+    $notificationNotice = (string) $exception->getCode() === '42S02'
         ? 'Apply the email notification migration to enable the notification history.'
         : 'Email notification history is temporarily unavailable.';
 }
