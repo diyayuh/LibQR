@@ -38,7 +38,7 @@ $menuSections = $isAdmin ? [
        data-sidebar-drawer aria-label="<?= $sectionName ?>">
     <div class="library-brand" aria-label="LibRA, VSU QRLibrary">
         <span class="library-brand-logo-panel">
-            <img class="library-brand-logo" src="../assets/images/libra-logo.png" width="1408" height="768" alt="LibRA">
+            <img class="library-brand-logo" src="../assets/images/libra-logo.png" width="600" height="326" alt="LibRA">
         </span>
         <small>VSU QRLibrary</small>
     </div>

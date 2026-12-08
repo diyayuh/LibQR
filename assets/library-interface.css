@@ -109,11 +109,6 @@
         border-color: var(--library-border);
     }
 
-    .library-sidebar .library-brand-logo-panel {
-        width: min(8.5rem, 100%);
-        padding: 0;
-    }
-
     .library-sidebar .library-brand small,
     .library-sidebar .library-menu-heading {
         color: var(--library-muted);
@@ -469,10 +464,9 @@
         }
 
         .library-shell .library-topbar-logo {
-            display: block;
-            width: 7.5rem;
+            display: flex;
+            width: 9.25rem;
             height: 3.125rem;
-            object-fit: cover;
         }
 
         .library-shell .library-sidebar {

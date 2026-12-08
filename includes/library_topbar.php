@@ -17,8 +17,9 @@ if (!$isAdmin && !isset($studentDashboardProfile)) {
                 aria-label="Open navigation" aria-controls="librarySidebar" aria-expanded="false">
             <svg class="library-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#menu"></use></svg>
         </button>
-        <img class="library-brand-logo library-topbar-logo" src="../assets/images/libra-logo.png"
-             width="1408" height="768" alt="LibRA">
+        <span class="library-brand-logo-panel library-topbar-logo">
+            <img class="library-brand-logo" src="../assets/images/libra-logo.png" width="600" height="326" alt="LibRA">
+        </span>
         <div class="library-topbar-title">
             <small>Visayas State University Isabel</small>
             <strong><?= $sectionName ?></strong>
