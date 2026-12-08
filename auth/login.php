@@ -1,4 +1,3 @@
-
 <?php
 require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../includes/csrf.php';
@@ -175,7 +174,8 @@ function togglePassword() {
 
     const isHidden = password.type === 'password';
 
-    password.type = isHidden ? 'text' : 'password';
+    password.type = isH
+    idden ? 'text' : 'password';
 
     const iconName = isHidden ? "eye-off" : "eye";
     icon.querySelector("use").setAttribute("href", "../assets/lucide.svg#" + iconName);
