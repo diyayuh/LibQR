@@ -100,13 +100,8 @@ $catalogIconVersion = filemtime(__DIR__ . '/../assets/lucide.svg');
     <form method="get" action="catalog.php" id="catalog-filters" class="card catalog-filters">
         <div>
             <label class="form-label" for="catalog-search">Search books</label>
-            <div class="catalog-search-field">
-                <input type="search" class="form-control" name="search" id="catalog-search" maxlength="255"
-                       placeholder="Book title or author" value="<?= e($search) ?>">
-                <button type="submit" class="catalog-search-button" aria-label="Search books">
-                    <svg class="library-icon" aria-hidden="true"><use href="../assets/lucide.svg?v=<?= $catalogIconVersion ?>#search"></use></svg>
-                </button>
-            </div>
+            <input type="search" class="form-control" name="search" id="catalog-search" maxlength="255"
+                   placeholder="Book title or author" value="<?= e($search) ?>">
         </div>
 
         <div>
@@ -121,6 +116,7 @@ $catalogIconVersion = filemtime(__DIR__ . '/../assets/lucide.svg');
                 <?php endforeach; ?>
             </select>
         </div>
+        <noscript><button type="submit" class="btn btn-primary">Search</button></noscript>
     </form>
 
     <div class="catalog-collection-heading">

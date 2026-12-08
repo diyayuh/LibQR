@@ -55,11 +55,15 @@ $menuSections = $isAdmin ? [
                     <?php
                     $active = $currentPage === $href ? 'page' :
                         ((in_array($currentPage, $relatedPages, true) || ($libraryNavigationParent ?? null) === $href) ? 'location' : '');
+                    $showStudentQrCaption = $isAdmin && $currentPage === 'dashboard.php' && $href === 'student_qr_management.php';
                     ?>
                     <a href="<?= $href ?>" title="<?= $label ?>" aria-label="<?= $label ?>"
+                       <?= $showStudentQrCaption ? 'aria-describedby="admin-student-qr-caption"' : '' ?>
                        <?= $active !== '' ? 'aria-current="' . $active . '"' : '' ?>>
                         <svg class="library-icon" aria-hidden="true"><use href="../assets/lucide.svg#<?= $icon ?>"></use></svg>
-                        <span><?= $label ?></span>
+                        <span><?= $label ?><?php if ($showStudentQrCaption): ?>
+                            <small class="d-block fw-normal text-wrap" id="admin-student-qr-caption">View and print student QR codes.</small>
+                        <?php endif; ?></span>
                     </a>
                 <?php endforeach; ?>
             </div>

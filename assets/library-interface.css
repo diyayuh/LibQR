@@ -451,14 +451,6 @@
         background: transparent;
     }
 
-    .library-theme .table-responsive:has(> .category-table) {
-        overflow-x: auto;
-    }
-
-    .library-theme .mobile-table-label {
-        color: var(--library-card-foreground, var(--deep-green));
-    }
-
     .library-theme :is(.management-actions-trigger, .btn-outline-primary, .btn-outline-secondary, .btn-link, .quick-panel-shortcut) {
         --library-button-color: var(--library-card-foreground, var(--deep-green));
     }
@@ -965,19 +957,6 @@
 
         .library-theme .student-records-table > :is(thead, tbody) > tr > :is(th, td):last-child:not([colspan]) {
             background-color: var(--library-sticky-cell-fill, var(--glass-surface-solid));
-        }
-
-        .library-theme .table-responsive:has(> .table.library-table-stacked) {
-            border-radius: 0;
-            background: transparent;
-        }
-
-        .library-theme .table.library-table-stacked tbody tr {
-            background-color: var(--library-table-fill);
-        }
-
-        .library-theme .card .table.library-table-stacked tbody tr {
-            background-color: var(--library-table-heading-fill);
         }
     }
 }

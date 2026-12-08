@@ -1,0 +1,207 @@
+.library-theme .table-responsive.management-table-scroll {
+    --management-table-border: rgb(227 241 231 / 20%);
+    overflow-x: auto;
+    border-color: var(--management-table-border);
+    scrollbar-color: #678e79 #152e24;
+}
+
+.management-table-scroll:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+}
+
+.library-theme .table.management-table {
+    --library-table-hover: rgb(227 241 231 / 9%);
+    line-height: 1.35;
+}
+
+.library-theme .table.management-students-table {
+    --library-cell-padding: .55rem clamp(.375rem, .7vw, .75rem);
+    --library-row-height: 3rem;
+}
+
+.library-theme .management-table > :is(thead, tbody) > tr > :is(th, td) {
+    border-block-end-color: var(--management-table-border);
+    overflow-wrap: normal;
+}
+
+.management-table th {
+    white-space: nowrap;
+}
+
+.management-table td {
+    vertical-align: middle;
+}
+
+.management-students-table {
+    min-width: 42rem;
+}
+
+.management-students-table :is(th, td):not([colspan]):is(:first-child, :nth-child(5), :nth-child(7), :last-child),
+.management-copies-table :is(th, td):not([colspan]):is(:first-child, :nth-child(2), :nth-child(4), :nth-child(5), :last-child),
+.management-student-qr-table :is(th, td):not([colspan]):not(:nth-child(2)) {
+    white-space: nowrap;
+}
+
+.management-students-table :is(th, td):not([colspan]):is(:first-child, :nth-child(5), :nth-child(7), :last-child) {
+    width: 1%;
+}
+
+.management-students-table th:nth-child(3) {
+    width: 24%;
+}
+
+.library-theme .management-students-table td:is(:nth-child(2), :nth-child(3), :nth-child(4), :nth-child(6)),
+.library-theme .management-copies-table td:is(:nth-child(3), :nth-child(6)),
+.library-theme .management-student-qr-table td:nth-child(2) {
+    overflow-wrap: anywhere;
+}
+
+.library-theme .management-table .management-status {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 1.5rem;
+    padding: .2rem .55rem;
+    border-radius: 50rem;
+    font-size: var(--library-support-size);
+    font-weight: 600;
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+.management-status--positive {
+    background: #cdebd9;
+    color: #153e2d;
+}
+
+.management-status--neutral {
+    background: #e2e9e4;
+    color: #2c4036;
+}
+
+.management-status--warning {
+    background: #f3dfa6;
+    color: #50380e;
+}
+
+.management-copies-table :is(th, td):not([colspan]):is(:first-child, :nth-child(5)) {
+    text-align: center;
+}
+
+.management-copies-table .copy-checkbox-label {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .3rem;
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+    cursor: pointer;
+}
+
+.management-copies-table .copy-checkbox-label .form-check-input {
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    cursor: pointer;
+}
+
+.management-copies-table :is(.qr-image, .qr-missing) {
+    inline-size: 90px;
+    block-size: 90px;
+    border: 1px solid var(--management-table-border);
+    border-radius: var(--library-control-radius);
+    vertical-align: middle;
+}
+
+.management-copies-table .qr-image {
+    object-fit: contain;
+    background: #fff;
+    padding: 5px;
+}
+
+.management-copies-table .qr-missing {
+    display: inline-grid;
+    place-items: center;
+    padding: .25rem;
+    border-style: dashed;
+    color: var(--text-muted);
+    font-size: var(--library-support-size);
+    white-space: normal;
+}
+
+.library-theme .btn.management-toolbar-button {
+    border-color: var(--gold);
+    white-space: nowrap;
+}
+
+.library-theme .management-students-table .management-actions-trigger {
+    --library-button-color: var(--bs-table-color);
+    background: transparent;
+    white-space: nowrap;
+}
+
+.library-theme .management-students-table .management-actions-trigger:is(:hover, :focus-visible, :has(+ :popover-open)) {
+    --library-button-color: var(--bs-table-color);
+    background-color: var(--library-table-hover);
+}
+
+.management-students-table .management-actions-trigger:focus-visible {
+    outline-offset: -2px;
+}
+
+@media (width < 992px) {
+    .library-theme .table:is(.management-copies-table, .management-student-qr-table) {
+        --library-cell-padding: .55rem clamp(.375rem, .7vw, .75rem);
+        --library-row-height: 3rem;
+    }
+
+    .management-copies-table {
+        min-width: 37rem;
+    }
+
+    .management-student-qr-table {
+        min-width: 29rem;
+    }
+
+    .management-copies-table :is(th, td):not([colspan]):is(:first-child, :nth-child(2), :nth-child(4), :nth-child(5), :last-child),
+    .management-student-qr-table :is(th, td):not([colspan]):not(:nth-child(2)) {
+        width: 1%;
+    }
+
+    .management-copies-table th:nth-child(6) {
+        width: 20%;
+    }
+
+    .management-student-qr-table :is(th, td):not([colspan]):nth-child(n + 3) {
+        padding-inline: clamp(.5rem, 1.25vw, 1.25rem);
+    }
+}
+
+@media (width >= 992px) {
+    .management-student-qr-table th:nth-child(1) { width: 16%; }
+    .management-student-qr-table th:nth-child(2) { width: 24%; }
+    .management-student-qr-table th:nth-child(3) { width: 23%; }
+    .management-student-qr-table th:nth-child(4) { width: 21%; }
+    .management-student-qr-table th:nth-child(5) { width: 16%; }
+
+    .management-student-qr-table :is(th, td):last-child:not([colspan]) {
+        text-align: center;
+    }
+
+    .library-theme .table.management-copies-table {
+        --library-cell-padding: .375rem .625rem;
+    }
+
+    .management-copies-table th:nth-child(1) { width: 8%; }
+    .management-copies-table th:nth-child(2) { width: 8%; }
+    .management-copies-table th:nth-child(3) { width: 27%; }
+    .management-copies-table th:nth-child(4) { width: 17%; }
+    .management-copies-table th:nth-child(5) { width: 13%; }
+    .management-copies-table th:nth-child(6) { width: 17%; }
+    .management-copies-table th:nth-child(7) { width: 10%; }
+
+    .management-copies-table :is(.qr-image, .qr-missing) {
+        inline-size: 84px;
+        block-size: 84px;
+    }
+}

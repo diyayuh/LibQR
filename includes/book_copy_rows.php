@@ -13,12 +13,11 @@
             <label class="copy-checkbox-label">
                 <input type="checkbox" class="form-check-input copy-selection m-0" value="<?= $copyId ?>"
                        aria-label="Select copy <?= $copyId ?>">
-                <span class="d-sm-none fw-semibold">Select copy</span>
             </label>
         </td>
         <td><?= $copyId ?></td>
-        <td class="text-break"><?= escape($copy['title']) ?></td>
-        <td class="text-break"><?= escape($copy['accession_number']) ?></td>
+        <td><?= escape($copy['title']) ?></td>
+        <td><?= escape($copy['accession_number']) ?></td>
         <td>
             <?php if ($qrImage !== null): ?>
                 <img src="<?= escape($qrImage) ?>" class="qr-image" alt="QR code for copy <?= $copyId ?>" loading="lazy">
@@ -26,9 +25,9 @@
                 <div class="qr-missing">QR not generated</div>
             <?php endif; ?>
         </td>
-        <td class="text-break"><small><?= escape($copy['qr_code']) ?></small></td>
+        <td><small><?= escape($copy['qr_code']) ?></small></td>
         <td>
-            <span class="badge <?= $copy['status'] === 'Available' ? 'bg-success' : 'bg-warning text-dark' ?>">
+            <span class="badge management-status management-status--<?= $copy['status'] === 'Available' ? 'positive' : 'warning' ?>">
                 <?= escape($copy['status'] ?? 'Unknown') ?>
             </span>
         </td>

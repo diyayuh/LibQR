@@ -113,69 +113,15 @@ function e($value): string
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
 
-    <style>
-        .qr-image {
-            width: 90px;
-            height: 90px;
-            object-fit: contain;
-            background: white;
-            padding: 5px;
-            border: 1px solid #dee2e6;
-            border-radius: 5px;
-        }
-
-        .qr-missing {
-            width: 90px;
-            height: 90px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: #f8f9fa;
-            border: 1px dashed #adb5bd;
-            border-radius: 5px;
-            font-size: 12px;
-            color: #6c757d;
-            text-align: center;
-        }
-
-        @media (width < 576px) {
-            #copy-results .copy-checkbox-cell,
-            #copy-results .mobile-table-header-control {
-                padding-block: 0;
-            }
-
-            #copy-results .copy-checkbox-cell {
-                grid-template-columns: minmax(0, 1fr);
-            }
-
-            #copy-results .copy-checkbox-cell > .mobile-table-label {
-                display: none;
-            }
-
-            #copy-results .copy-checkbox-label {
-                display: flex;
-                align-items: center;
-                gap: .65rem;
-                min-height: var(--library-touch-height, 44px);
-                width: 100%;
-                cursor: pointer;
-            }
-
-            #copy-results .copy-checkbox-label .form-check-input {
-                flex: 0 0 auto;
-                width: 1.25rem;
-                height: 1.25rem;
-            }
-        }
-    </style>
     <?php require __DIR__ . '/../includes/library_styles.php'; ?>
+    <link rel="stylesheet" href="../assets/management-tables.css?v=<?= substr(hash_file('sha256', __DIR__ . '/../assets/management-tables.css'), 0, 12) ?>">
 </head>
 
 <body class="library-theme library-shell admin-action-buttons">
 
 <?php require __DIR__ . '/../includes/library_navigation.php'; ?>
 
-<div class="container py-5">
+<main class="container-fluid px-3 px-lg-4 py-4">
 
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
         <div>
@@ -186,10 +132,10 @@ function e($value): string
         </div>
 
         <div class="d-flex flex-wrap gap-2">
-            <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#print-copy-options">
+            <button type="button" class="btn btn-outline-primary management-toolbar-button" data-bs-toggle="modal" data-bs-target="#print-copy-options">
                 Print QR Codes
             </button>
-            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#add-physical-copies">
+            <button type="button" class="btn btn-primary management-toolbar-button" data-bs-toggle="modal" data-bs-target="#add-physical-copies">
                 + Add Physical Copies
             </button>
         </div>
@@ -205,11 +151,11 @@ function e($value): string
 
     <div class="card shadow-sm">
 
-        <div class="card-header bg-white">
+        <div class="card-header">
             <h5 class="mb-0">Registered Book Copies</h5>
         </div>
 
-        <div class="card-body">
+        <div class="card-body p-2 p-md-3">
 
             <form method="get" action="book_copies.php" id="copy-filters" class="row g-3 align-items-end mb-3">
                 <div class="col-12 col-md">
@@ -233,17 +179,17 @@ function e($value): string
                 <span id="copy-filter-message" class="text-muted" role="status"><?= count($copies) ?> matching <?= count($copies) === 1 ? 'copy' : 'copies' ?></span>
             </div>
 
-            <div class="table-responsive" tabindex="0" role="region" aria-label="Registered book copies" id="copy-results" aria-busy="false">
+            <div class="table-responsive management-table-scroll" tabindex="0" role="region" aria-label="Registered book copies" id="copy-results" aria-busy="false">
 
-                <table class="table table-bordered table-hover align-middle">
+                <table class="table align-middle management-table management-copies-table" data-preserve-table-layout>
 
-                    <thead class="table-light">
+                    <thead>
 
                         <tr>
                             <th scope="col">
-                                <label class="copy-checkbox-label d-flex flex-sm-column align-items-center gap-sm-1 small text-sm-center">
-                                    <input type="checkbox" class="form-check-input mt-0" id="select-filtered-copies">
-                                    <span>Select all matches</span>
+                                <label class="copy-checkbox-label">
+                                    <input type="checkbox" class="form-check-input m-0" id="select-filtered-copies">
+                                    <span>Select all<br>matches</span>
                                 </label>
                             </th>
                             <th scope="col">Copy ID</th>
@@ -268,8 +214,7 @@ function e($value): string
         </div>
     </div>
 
-</div>
-
+</main>
 
 <div class="modal fade" id="add-physical-copies" data-open-on-load="<?= $error !== '' || ($_GET['add'] ?? '') === '1' ? 'true' : 'false' ?>" tabindex="-1" aria-labelledby="add-physical-copies-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">

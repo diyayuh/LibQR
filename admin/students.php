@@ -85,6 +85,7 @@ if (($_GET['view'] ?? '') === 'rows') {
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
     <?php require __DIR__ . '/../includes/library_styles.php'; ?>
+    <link rel="stylesheet" href="../assets/management-tables.css?v=<?= substr(hash_file('sha256', __DIR__ . '/../assets/management-tables.css'), 0, 12) ?>">
     <link rel="stylesheet" href="../assets/management-row-actions.css">
 </head>
 
@@ -147,10 +148,10 @@ if (($_GET['view'] ?? '') === 'rows') {
             </p>
 
             <!-- Students Table -->
-            <div class="table-responsive" id="student-results" aria-busy="false"
+            <div class="table-responsive management-table-scroll" id="student-results" aria-busy="false"
                  tabindex="0" role="region" aria-labelledby="student-list-heading">
 
-                <table class="table table-bordered table-hover align-middle mb-0 student-records-table" role="table" aria-label="Registered students">
+                <table class="table align-middle management-table management-students-table" role="table" aria-label="Registered students" data-preserve-table-layout>
 
                     <thead role="rowgroup">
 

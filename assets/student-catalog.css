@@ -10,6 +10,7 @@
 
 .student-catalog .catalog-filters {
     display: grid;
+    align-items: end;
     gap: .7rem;
     padding: .8rem;
     margin-block-end: 1rem;
@@ -17,45 +18,6 @@
 
 .catalog-filters > div {
     min-width: 0;
-}
-
-.catalog-filters .form-label {
-    margin-block-end: .25rem;
-    font-size: .875rem;
-    font-weight: 600;
-}
-
-.student-catalog .catalog-filters :is(.form-control, .form-select) {
-    min-height: 2.75rem;
-    padding-block: .35rem;
-    color: #182821;
-    background-color: #fffefb;
-}
-
-.student-catalog .catalog-filters .form-control::placeholder {
-    color: #4b6055;
-    opacity: 1;
-}
-
-.catalog-search-field {
-    position: relative;
-}
-
-.student-catalog .catalog-search-field .form-control {
-    padding-inline-start: 2.75rem;
-}
-
-.catalog-search-button {
-    position: absolute;
-    inset: 0 auto 0 0;
-    display: grid;
-    width: 2.5rem;
-    place-items: center;
-    padding: 0;
-    color: #285544;
-    background: transparent;
-    border: 0;
-    border-radius: var(--library-control-radius);
 }
 
 .catalog-collection-heading {
@@ -79,34 +41,45 @@
 .catalog-view-toggle button {
     display: inline-flex;
     align-items: center;
-    gap: .3rem;
-    min-height: 2.5rem;
-    padding: .3rem .65rem;
-    color: #fff;
+    justify-content: center;
+    gap: .375rem;
+    min-block-size: var(--library-touch-height);
+    padding: .25rem .625rem;
+    font: inherit;
+    font-size: var(--library-support-size);
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--library-card-foreground, #fff);
     background: transparent;
     border: 1px solid transparent;
     border-radius: var(--library-control-radius);
 }
 
-.catalog-view-toggle button:hover {
-    border-color: #b3c7bc;
+.catalog-view-toggle .library-icon {
+    flex: none;
+    inline-size: 1rem;
+    block-size: 1rem;
+}
+
+@media (hover: hover) {
+    .catalog-view-toggle button:hover {
+        border-color: currentColor;
+    }
 }
 
 .catalog-view-toggle button[aria-pressed="true"] {
-    color: #173d30;
-    background: #e4f3e9;
-    font-weight: 600;
+    color: var(--deep-green);
+    background: var(--library-hover);
 }
 
-.catalog-view-toggle button:focus-visible,
-.catalog-book-details summary:focus-visible {
-    outline: 2px solid #f8e5a1;
+.catalog-view-toggle button:focus-visible {
+    outline: 2px solid var(--gold);
     outline-offset: 2px;
 }
 
-.catalog-search-button:focus-visible {
-    outline: 2px solid #285544;
-    outline-offset: -4px;
+.catalog-book-details summary:focus-visible {
+    outline: 2px solid #f8e5a1;
+    outline-offset: 2px;
 }
 
 .catalog-results {

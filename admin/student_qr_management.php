@@ -34,16 +34,18 @@ if (($_GET['view'] ?? '') === 'rows') {
     <title>Student QR Management | VSU QRLibrary</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <?php require __DIR__ . '/../includes/library_styles.php'; ?>
+    <link rel="stylesheet" href="../assets/management-tables.css?v=<?= substr(hash_file('sha256', __DIR__ . '/../assets/management-tables.css'), 0, 12) ?>">
+    <link rel="stylesheet" href="../assets/management-row-actions.css">
 </head>
 <body class="library-theme library-shell admin-action-buttons">
 <?php require __DIR__ . '/../includes/library_navigation.php'; ?>
-<main class="container py-4">
+<main class="container-fluid px-3 px-lg-4 py-4">
     <header class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <h1 class="h2 mb-0">Student QR Management</h1>
-        <a class="btn btn-outline-primary" href="students.php">Student Management</a>
+        <a class="btn btn-outline-primary management-toolbar-button" href="students.php">Student Management</a>
     </header>
     <section class="card shadow-sm" aria-label="Student QR identities">
-        <div class="card-body">
+        <div class="card-body p-2 p-md-3">
             <form method="get" action="student_qr_management.php" id="student-filters" class="mb-3">
                 <label class="form-label" for="student-search">Search students</label>
                 <input type="search" class="form-control" name="search" id="student-search"
@@ -52,9 +54,9 @@ if (($_GET['view'] ?? '') === 'rows') {
             <p id="student-filter-message" class="text-muted mb-3" role="status">
                 <?= count($students) ?> matching <?= count($students) === 1 ? 'student' : 'students' ?>
             </p>
-            <div class="table-responsive" id="student-results" aria-busy="false"
+            <div class="table-responsive management-table-scroll" id="student-results" aria-busy="false"
                  tabindex="0" role="region" aria-label="Student QR search results">
-                <table class="table table-bordered table-hover align-middle mb-0">
+                <table class="table align-middle management-table management-student-qr-table" data-preserve-table-layout>
                     <thead>
                         <tr>
                             <th scope="col">Student ID</th>
@@ -75,6 +77,7 @@ if (($_GET['view'] ?? '') === 'rows') {
 <?php require __DIR__ . '/../includes/student_action_dialog.php'; ?>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
 <script src="../assets/student-actions.js" defer></script>
+<script src="../assets/management-row-actions.js" defer></script>
 <script src="../assets/library-live-filter.js"></script>
 <script>
 const studentRows = document.getElementById('student-rows');

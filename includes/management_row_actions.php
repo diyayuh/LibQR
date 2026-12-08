@@ -19,11 +19,13 @@ function renderManagementRowActions(string $id, string $name, array $actions): v
             $disabled = !empty($action['disabled']);
             ?>
             <?php if ($href !== null): ?>
-                <a class="<?= $class ?>" href="<?= escape($href) ?>" data-student-dialog="<?= escape($label) ?>">
+                <a class="<?= $class ?>" href="<?= escape($href) ?>" data-student-dialog="<?= escape($action['dialogTitle'] ?? $label) ?>">
             <?php else: ?>
                 <button type="button" class="<?= $class ?>"
                     <?php if ($disabled): ?>
                         disabled title="Reassign associated books before deleting"
+                    <?php elseif ($action['icon'] === 'qr-code'): ?>
+                        <use href="../assets/lucide.svg#qr-code"></use>
                     <?php else: ?>
                         data-bs-toggle="modal" data-bs-target="<?= escape($action['target']) ?>"
                     <?php endif; ?>>

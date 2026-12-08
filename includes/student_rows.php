@@ -60,14 +60,14 @@
             <td role="cell">
                 <div class="student-records-value">
 
-                    <span class="badge text-bg-<?= ['Active' => 'success', 'Inactive' => 'secondary', 'Pending Verification' => 'warning'][$status] ?>">
+                    <span class="badge management-status management-status--<?= ['Active' => 'positive', 'Inactive' => 'neutral', 'Pending Verification' => 'warning'][$status] ?>">
                         <?= escape($status) ?>
                     </span>
 
                 </div>
             </td>
 
-            <td role="cell">
+            <td role="cell" class="text-center">
                 <div class="student-records-value">
                     <?php renderManagementRowActions($actionsId, $studentName, [
                         ['label' => 'Edit Student', 'icon' => 'edit', 'href' => "edit_student.php?id=$studentId"],

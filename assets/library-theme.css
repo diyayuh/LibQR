@@ -1081,6 +1081,7 @@ body.library-theme:has(.login-wrapper) {
 }
 
 .library-theme .table-responsive {
+    overflow-x: auto;
     max-width: 100%;
     min-width: 0;
     overflow-wrap: anywhere;
@@ -1091,12 +1092,6 @@ body.library-theme:has(.login-wrapper) {
         border: 1px solid var(--library-border);
         border-radius: var(--library-card-radius);
         background: var(--glass-surface-solid);
-    }
-}
-
-@media screen and (width >= 576px) {
-    .book-records-table {
-        min-width: 64rem;
     }
 
     .book-records-table :is(th, td):not([colspan]):is(:first-child, :nth-child(n + 5)) {
@@ -1109,8 +1104,10 @@ body.library-theme:has(.login-wrapper) {
     }
 }
 
-.mobile-table-label {
-    display: none;
+@media screen and (width >= 576px) {
+    .book-records-table {
+        min-width: 64rem;
+    }
 }
 
 @media (width < 576px) {
@@ -1149,77 +1146,23 @@ body.library-theme:has(.login-wrapper) {
     .library-theme :is(.form-control, .form-select) {
         min-height: var(--library-touch-height);
     }
-
-    .library-table-stacked,
-    .library-table-stacked tbody {
-        display: block;
-        width: 100%;
-        min-width: 0;
-    }
-
-    .library-table-stacked thead:not(:has(.mobile-table-header-control)),
-    .library-table-stacked .mobile-table-header-control ~ th,
-    .library-table-stacked .mobile-table-has-controls th:not(.mobile-table-header-control),
-    .library-table-stacked.mobile-table-has-controls thead th:not(.mobile-table-header-control) {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-    }
-
-    .library-table-stacked.mobile-table-has-controls thead,
-    .library-table-stacked.mobile-table-has-controls thead tr,
-    .library-table-stacked .mobile-table-header-control {
-        display: block;
-    }
-
-    .library-table-stacked tbody {
-        display: grid;
-        gap: .65rem;
-    }
-
-    .library-table-stacked tbody tr {
-        display: block;
-        border: 1px solid #dbe7e0;
-        border-radius: 12px;
-        background: rgba(255, 255, 255, .64);
-    }
-
-    .library-theme .table.library-table-stacked tbody :is(td, th) {
-        display: grid;
-        grid-template-columns: minmax(0, 36%) minmax(0, 1fr);
-        gap: .45rem;
-        align-items: start;
-        padding: .5rem .6rem;
-        border: 0;
-        border-bottom: 1px solid #dbe7e0;
-    }
-
-    .library-theme .table.library-table-stacked tbody :is(td, th):last-child {
-        border-bottom: 0;
-    }
-
-    .library-theme .table.library-table-stacked tbody :is(td, th)[colspan] {
-        display: block;
-    }
-
-    .mobile-table-label {
-        display: block;
-        color: var(--deep-green);
-        font-weight: 650;
-    }
-
-    .mobile-table-value {
-        min-width: 0;
-        overflow-wrap: anywhere;
-    }
 }
 
 @media screen and (width < 576px) {
-    .library-theme .table.library-table-stacked {
-        min-width: 0;
+    .library-theme .table-responsive {
+        overflow-wrap: normal;
+    }
+
+    .library-theme .table-responsive > .table {
+        --library-cell-padding: .375rem .5rem;
+    }
+
+    .library-theme .table-responsive > .table > thead th {
+        white-space: nowrap;
+    }
+
+    .book-records-table {
+        min-width: 43rem;
     }
 
     .library-theme .student-records-table > :is(thead, tbody) > tr > :is(th, td):last-child:not([colspan]) {
@@ -1253,20 +1196,6 @@ body.library-theme:has(.login-wrapper) {
         font-size: 1rem;
     }
 }
-@media screen and (max-width: 575.98px) {
-    .library-theme .table-responsive:has(> .table.library-table-stacked) {
-        border: 0;
-        border-radius: 0;
-        background: transparent;
-    }
-
-    .library-theme .table.library-table-stacked tbody tr {
-        border: 1px solid var(--library-border);
-        border-radius: var(--library-control-radius);
-        background-color: var(--glass-surface-solid);
-    }
-}
-
 @media (width < 400px) {
     .library-topbar {
         padding-inline: .5rem;
