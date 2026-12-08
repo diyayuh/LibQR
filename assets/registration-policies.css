@@ -62,3 +62,23 @@ html.registration-policy-open body {
     overscroll-behavior: contain;
     line-height: 1.65;
 }
+
+#public-registration {
+    --registration-error: #ffc5bd;
+    --registration-error-border: #e17c70;
+}
+
+.library-theme #public-registration :is(.form-control, .form-select, .form-check-input).is-invalid {
+    border-color: var(--registration-error-border);
+}
+
+.library-theme #public-registration :is(.form-control, .form-select, .form-check-input).is-invalid:focus {
+    border-color: var(--registration-error-border);
+    box-shadow: 0 0 0 .18rem rgba(225, 124, 112, .3);
+}
+
+.registration-feedback {
+    margin: .3rem 0 0;
+    color: var(--registration-error);
+    font-size: .8125rem;
+}

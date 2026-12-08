@@ -227,7 +227,8 @@
 })();
 
 function enhanceLibraryTables(root) {
-    for (const table of root.querySelectorAll('.table-responsive table:not(.student-records-table, .library-table-stacked)')) {
+    const stackableTables = '.table-responsive table:not(.student-records-table, .library-table-stacked, [data-preserve-table-layout])';
+    for (const table of root.querySelectorAll(stackableTables)) {
         const headers = Array.from(table.tHead?.rows[0]?.cells ?? []);
         if (!headers.length || table.tHead.rows.length !== 1 || headers.some(cell => cell.colSpan !== 1)) continue;
 

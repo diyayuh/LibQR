@@ -37,18 +37,59 @@
     font-weight: 700;
 }
 
-.student-notification-panel {
+.student-notification-menu {
+    position: relative;
+}
+
+.library-theme .student-notification-menu > .student-notification-panel {
+    --notification-ink: #f6faf7;
+    --notification-muted: #dceae2;
+    --notification-gold: #f5d684;
+    --notification-divider: rgba(255, 255, 255, .16);
+    --notification-scroll-track: #102e26;
+    --notification-scroll-thumb: #648b78;
+    --library-heading-color: var(--notification-ink);
+    --bs-secondary-color: var(--notification-muted);
     position: absolute;
     z-index: 20;
-    inset: calc(100% + .5rem) 0 auto auto;
-    width: min(24rem, calc(100vw - 2rem));
-    max-height: min(32rem, 70dvh);
-    overflow: auto;
-    border: 1px solid var(--library-border);
+    inset: calc(100% + .375rem) 0 auto auto;
+    width: 24rem;
+    max-height: min(420px, calc(100vh - 6rem));
+    max-height: min(420px, calc(100dvh - 6rem));
+    overflow: hidden auto;
+    overscroll-behavior-y: contain;
+    scroll-padding-block-start: 3.25rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--notification-scroll-thumb) var(--notification-scroll-track);
+    border: 1px solid var(--notification-divider);
     border-radius: var(--library-card-radius);
-    background: var(--glass-surface-solid);
-    color: var(--text-dark);
-    box-shadow: var(--glass-floating-shadow);
+    background: linear-gradient(160deg, rgba(24, 72, 58, .995), rgba(12, 43, 35, .99));
+    color: var(--notification-ink);
+    box-shadow: 0 .75rem 1.75rem rgba(8, 23, 16, .32);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+}
+
+@supports selector(::-webkit-scrollbar) {
+    .library-theme .student-notification-menu > .student-notification-panel {
+        scrollbar-width: auto;
+        scrollbar-color: auto;
+    }
+
+    .student-notification-panel::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    .student-notification-panel::-webkit-scrollbar-track {
+        border-radius: 999px;
+        background: var(--notification-scroll-track);
+    }
+
+    .student-notification-panel::-webkit-scrollbar-thumb {
+        border: 1px solid var(--notification-scroll-track);
+        border-radius: 999px;
+        background: var(--notification-scroll-thumb);
+    }
 }
 
 .student-notification-heading {
@@ -59,8 +100,25 @@
     gap: .25rem .65rem;
 }
 
-.student-notification-panel > .student-notification-heading {
-    padding: .7rem .9rem;
+.library-theme .student-notification-panel > .student-notification-heading {
+    position: sticky;
+    z-index: 1;
+    inset-block-start: 0;
+    padding: .35rem .75rem;
+    border-block-end: 1px solid var(--notification-divider);
+    background: var(--library-navigation-green, #123e34);
+}
+
+.student-notification-panel > .student-notification-heading h2 {
+    font-size: .9375rem;
+}
+
+.library-theme .student-notification-panel .student-notification-heading :is(h2, h3) {
+    color: var(--notification-ink);
+}
+
+.library-theme .student-notification-panel > .student-notification-heading h2 {
+    color: #fff;
 }
 
 .student-notification-heading h2,
@@ -102,10 +160,112 @@
     font-weight: 600;
 }
 
+.library-theme .student-notification-panel .student-notification-item {
+    padding: .55rem .75rem .45rem;
+    border-color: var(--notification-divider);
+}
+
+.student-notification-panel .student-notification-list > :first-child {
+    border-block-start: 0;
+}
+
+.library-theme .student-notification-panel .student-notification-item.is-unread {
+    background: rgba(255, 255, 255, .06);
+    box-shadow: none;
+}
+
+.student-notification-panel .student-notification-item-heading {
+    display: grid;
+    grid-template-columns: 1rem minmax(0, 1fr) auto;
+    gap: .45rem;
+}
+
+.student-notification-panel .student-notification-item-heading h3 {
+    font-size: .875rem;
+    font-weight: 650;
+}
+
+.student-notification-panel .student-notification-item p {
+    margin: .2rem 0 .25rem;
+    color: var(--notification-muted);
+    font-size: .8125rem;
+}
+
+.student-notification-panel .student-notification-item time {
+    color: var(--notification-muted);
+    font-size: .75rem;
+}
+
+.student-notification-icon {
+    color: var(--notification-muted);
+}
+
+.student-notification-icon-success {
+    color: #aee4c4;
+}
+
+.student-notification-icon-reminder {
+    color: var(--notification-gold);
+}
+
+.student-notification-icon-overdue {
+    color: #ffb9ae;
+}
+
+.student-notification-unread-dot {
+    width: .425rem;
+    height: .425rem;
+    margin-inline: .2rem;
+    border-radius: 50%;
+    background: var(--notification-gold);
+}
+
+.library-theme .student-notification-panel :is(form .btn, [data-expand-notifications]) {
+    min-height: 2rem;
+    padding: .15rem .4rem;
+    border: 0;
+    background: transparent;
+    color: var(--notification-gold);
+    font-size: .75rem;
+    font-weight: 600;
+}
+
+.library-theme .student-notification-panel [value="one"] {
+    font-weight: 500;
+}
+
+.library-theme .student-notification-panel :is(form .btn, [data-expand-notifications]):is(:hover, :focus-visible) {
+    background: rgba(255, 255, 255, .10);
+    color: var(--notification-gold);
+}
+
+.library-theme .student-notification-panel :is(button, a):focus-visible {
+    outline: 2px solid var(--notification-gold);
+    outline-offset: -2px;
+}
+
+.student-notification-panel:focus-visible {
+    outline: 2px solid var(--notification-gold);
+    outline-offset: 2px;
+}
+
+.library-theme .student-notification-panel [data-expand-notifications] {
+    border-block-start: 1px solid var(--notification-divider);
+    border-radius: 0;
+}
+
 .student-notification-panel .student-notification-pagination {
     margin: 0;
-    padding: .65rem .9rem;
+    padding: .35rem .75rem;
+    align-items: center;
     font-size: .82rem;
+}
+
+.student-notification-panel .student-notification-pagination a {
+    display: inline-grid;
+    align-items: center;
+    min-height: 2rem;
+    color: var(--notification-gold);
 }
 
 .student-notification-history {
@@ -120,8 +280,29 @@
     margin-top: 1rem;
 }
 
-@media (width < 576px) {
-    .student-notification-panel {
-        inset-inline-end: .75rem;
+@media (width < 768px) {
+    .library-shell .library-topbar .library-header-actions:has(> .student-notification-menu),
+    .student-notification-menu {
+        position: static;
+    }
+
+    .library-theme .student-notification-menu > .student-notification-panel {
+        inset-inline: .5rem;
+        width: auto;
+        max-height: 55vh;
+        max-height: 55dvh;
+    }
+
+    .library-theme .student-notification-panel :is(form .btn, [data-expand-notifications]),
+    .student-notification-panel .student-notification-pagination a {
+        min-height: 44px;
+    }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .library-theme .student-notification-menu > .student-notification-panel {
+        background: var(--library-navigation-green, #123e34);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
     }
 }

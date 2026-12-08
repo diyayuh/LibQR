@@ -1,5 +1,5 @@
 :root {
-    --library-background-image: url("images/vsu-background.png");
+    --library-background-image: url("images/vsu-bg.png");
     --deep-green: #123b32;
     --forest-green: #1c5948;
     --teal: #278b7c;
@@ -462,10 +462,6 @@ body.library-theme:has(.login-wrapper) {
 
 .library-brand-logo-panel {
     width: min(10.5rem, 100%);
-    border-radius: .625rem;
-    background-color: #162b24;
-    color-scheme: only light;
-    isolation: isolate;
 }
 
 .library-brand-logo {
@@ -473,9 +469,8 @@ body.library-theme:has(.login-wrapper) {
     width: 100%;
     height: auto;
     object-fit: contain;
-    opacity: 1;
-    filter: none;
-    mix-blend-mode: normal;
+    /* Keep the PNG's original colors when Chromium automatically darkens pages. */
+    color-scheme: only light;
 }
 
 .library-topbar-logo {
@@ -1374,7 +1369,7 @@ body.library-theme:has(.login-wrapper) {
 
 .inventory-summary dd {
     margin: 0;
-    color: var(--deep-green);
+    color: var(--library-card-foreground, var(--deep-green));
     font-variant-numeric: tabular-nums;
     font-weight: 700;
 }

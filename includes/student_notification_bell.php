@@ -27,7 +27,7 @@ $notificationReturn = 'dashboard';
             <span class="student-notification-counter" aria-hidden="true"><?= $notificationUnread > 99 ? '99+' : $notificationUnread ?></span>
         <?php endif; ?>
     </summary>
-    <section class="student-notification-panel" id="student-notification-panel" aria-labelledby="student-notification-title">
+    <section class="student-notification-panel" id="student-notification-panel" aria-labelledby="student-notification-title" tabindex="0">
         <div class="student-notification-heading">
             <h2 id="student-notification-title">Notifications</h2>
             <?php if (!$notificationUnavailable && $notificationUnread > 0): ?>

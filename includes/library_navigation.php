@@ -2,6 +2,8 @@
 $isAdmin = $_SESSION['role'] === 'Admin';
 $currentPage = basename($_SERVER['SCRIPT_NAME']);
 $sectionName = $isAdmin ? 'Library Administration' : 'Student Library';
+$libraryLogoSrc = '../assets/images/libra-logo.png?v='
+    . substr(hash_file('sha256', __DIR__ . '/../assets/images/libra-logo.png'), 0, 12);
 $menuSections = $isAdmin ? [
     '' => [
         ['Dashboard', 'dashboard.php', 'layout-dashboard', []],
@@ -38,7 +40,7 @@ $menuSections = $isAdmin ? [
        data-sidebar-drawer aria-label="<?= $sectionName ?>">
     <div class="library-brand" aria-label="LibRA, VSU QRLibrary">
         <span class="library-brand-logo-panel">
-            <img class="library-brand-logo" src="../assets/images/libra-logo.png" width="600" height="326" alt="LibRA">
+            <img class="library-brand-logo" src="<?= $libraryLogoSrc ?>" width="600" height="326" alt="LibRA">
         </span>
         <small>VSU QRLibrary</small>
     </div>

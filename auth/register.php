@@ -4,112 +4,43 @@ require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../includes/csrf.php';
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/student_options.php';
+require_once __DIR__ . '/../includes/student_registration_validation.php';
 
 $error = '';
-$success = '';
-
+$fieldErrors = [];
+$values = array_fill_keys(['school_id', 'first_name', 'last_name', 'email', 'course', 'year_level', 'username'], '');
 $csrfToken = generateCSRFToken();
 $policyAgreement = ($_POST['policy_agreement'] ?? '') === '1';
-
-// Available courses
 $courses = STUDENT_COURSES;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
-    if (!verifyCSRFToken($_POST['csrf_token'] ?? '')) {
+    $submittedToken = $_POST['csrf_token'] ?? '';
+    if (!is_string($submittedToken) || !verifyCSRFToken($submittedToken)) {
         http_response_code(403);
         exit('Invalid request. Please refresh the page.');
     }
 
-    $schoolId = trim($_POST['school_id'] ?? '');
-    $firstName = trim($_POST['first_name'] ?? '');
-    $lastName = trim($_POST['last_name'] ?? '');
-    $email = strtolower(trim($_POST['email'] ?? ''));
-    $course = trim($_POST['course'] ?? '');
-    $yearLevel = trim($_POST['year_level'] ?? '');
-    $username = trim($_POST['username'] ?? '');
-
-    if (!$policyAgreement) {
-        $error = 'Agree to the Terms of Use and acknowledge the Privacy Policy to continue.';
+    foreach (array_keys($values) as $field) {
+        $submitted = $_POST[$field] ?? '';
+        $values[$field] = is_string($submitted) ? $submitted : '';
     }
 
-    // Validate required fields
-    elseif (
-        $schoolId === '' ||
-        $firstName === '' ||
-        $lastName === '' ||
-        $email === '' ||
-        $course === '' ||
-        $yearLevel === '' ||
-        $username === ''
-    ) {
-        $error = 'Please complete all required fields.';
-    }
+    $schoolId = $values['school_id'] = registrationSchoolId($values['school_id']);
+    $firstName = $values['first_name'] = registrationTrimName($values['first_name']);
+    $lastName = $values['last_name'] = registrationTrimName($values['last_name']);
+    $email = $values['email'] = strtolower($values['email']);
+    $course = $values['course'] = trim($values['course']);
+    $yearLevel = $values['year_level'] = trim($values['year_level']);
+    $username = $values['username'] = trim($values['username']);
+    $fieldErrors = registrationFieldErrors($values, $policyAgreement);
 
-    // Validate Student ID
-    elseif (!preg_match('/^[0-9]{2}-[0-9]-[0-9]{5}$/', $schoolId)) {
-        $error = 'Student ID must follow the format XX-X-XXXXX.';
-    }
-
-    // Validate names
-    elseif (
-        !preg_match("/^[\p{L}\p{M} .'-]+$/u", $firstName) ||
-        !preg_match("/^[\p{L}\p{M} .'-]+$/u", $lastName)
-    ) {
-        $error = 'Please enter valid first and last names.';
-    }
-
-    // Validate email
-    elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 150) {
-        $error = 'Please enter a valid email address.';
-    }
-
-    // Validate course
-    elseif (!in_array($course, $courses, true)) {
-        $error = 'Please select a valid course.';
-    }
-
-    // Validate year level
-    elseif (!in_array($yearLevel, STUDENT_YEARS, true)) {
-        $error = 'Please select a valid year level.';
-    }
-
-    // Validate username
-    elseif (!preg_match('/^[A-Za-z0-9._-]{3,50}$/', $username)) {
-        $error = 'Username must be 3–50 characters and may contain letters, numbers, dots, underscores, and hyphens.';
-    }
-
-    else {
-
+    if (!$fieldErrors) {
         require_once __DIR__ . '/../config/database.php';
-        require_once __DIR__ . '/../config/mail.php';
 
         try {
-
-            // Check existing Student ID, email, and username
-            $check = $pdo->prepare("
-                SELECT
-                    (SELECT COUNT(*) FROM students WHERE school_id = ?) AS school_exists,
-                    (SELECT COUNT(*) FROM students WHERE email = ?) AS email_exists,
-                    (SELECT COUNT(*) FROM users WHERE username = ?) AS username_exists
-            ");
-
-            $check->execute([
-                $schoolId,
-                $email,
-                $username
-            ]);
-
-            $existing = $check->fetch(PDO::FETCH_ASSOC);
-
-            if ($existing['school_exists'] > 0) {
-                $error = 'This Student ID is already registered.';
-            } elseif ($existing['email_exists'] > 0) {
-                $error = 'This email address is already registered.';
-            } elseif ($existing['username_exists'] > 0) {
-                $error = 'This username is already taken.';
-            } else {
-
+            $fieldErrors = registrationDuplicateErrors($pdo, $schoolId, $email, $username);
+            if (!$fieldErrors) {
+                require_once __DIR__ . '/../config/mail.php';
                 $pdo->beginTransaction();
 
                 // Generate random temporary password
@@ -213,12 +144,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->rollBack();
             }
 
-            error_log('Student registration error: ' . $e->getMessage());
-
-            $error = 'Registration could not be completed. Please try again.';
+            if ($e instanceof PDOException && (int) ($e->errorInfo[1] ?? 0) === 1062) {
+                try {
+                    $fieldErrors = registrationDuplicateErrors($pdo, $schoolId, $email, $username);
+                } catch (PDOException $lookupError) {
+                    error_log('Student registration duplicate lookup failed: ' . $lookupError->getCode());
+                }
+            }
+            if (!$fieldErrors) {
+                error_log('Student registration failed: ' . $e->getCode());
+                $error = 'Registration could not be completed. Please try again.';
+            }
         }
     }
 }
+
+$fieldClass = static fn (string $field): string => isset($fieldErrors[$field]) ? ' is-invalid' : '';
+$fieldInvalid = static fn (string $field): string => isset($fieldErrors[$field]) ? 'true' : 'false';
+$renderFeedback = static function (string $field) use ($fieldErrors): void {
+    ?>
+    <p class="registration-feedback" id="<?= escape($field) ?>_error" aria-live="polite"
+       <?= isset($fieldErrors[$field]) ? '' : 'hidden' ?>><?= escape($fieldErrors[$field] ?? '') ?></p>
+    <?php
+};
 ?>
 
 <!DOCTYPE html>
@@ -231,8 +179,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <?php require __DIR__ . '/../includes/library_styles.php'; ?>
-    <link rel="stylesheet" href="../assets/registration-policies.css">
+    <link rel="stylesheet" href="../assets/registration-policies.css?v=<?= substr(hash_file('sha256', __DIR__ . '/../assets/registration-policies.css'), 0, 12) ?>">
     <script src="../assets/registration-policies.js" defer></script>
+    <script src="../assets/public-registration.js?v=<?= substr(hash_file('sha256', __DIR__ . '/../assets/public-registration.js'), 0, 12) ?>" defer></script>
 </head>
 
 <body class="library-theme">
@@ -253,160 +202,82 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         <?php endif; ?>
 
-        <form method="POST" action="register.php">
+        <form method="POST" action="register.php" id="public-registration" novalidate>
 
             <input type="hidden" name="csrf_token"
                    value="<?= escape($csrfToken) ?>">
 
-            <!-- Student ID -->
             <div class="mb-3">
-                <label class="form-label">Student ID *</label>
-
-                <input
-                    type="text"
-                    name="school_id"
-                    class="form-control"
-                    placeholder="XX-X-XXXXX"
-                    value="<?= escape($_POST['school_id'] ?? '') ?>"
-                    pattern="[0-9]{2}-[0-9]-[0-9]{5}"
-                    maxlength="10"
-                    minlength="10"
-                    title="Format: XX-X-XXXXXX"
-                    required
-                >
-
-                <small class="text-muted">
-                    Format: YY-D-NNNNN (e.g., XX-X-XXXXX)
-                </small>
+                <label class="form-label" for="school_id">Student ID *</label>
+                <input type="text" id="school_id" name="school_id" inputmode="numeric"
+                       class="form-control<?= $fieldClass('school_id') ?>" placeholder="XX-X-XXXXX"
+                       value="<?= escape($values['school_id']) ?>" pattern="[0-9]{2}-[0-9]-[0-9]{5}"
+                       aria-invalid="<?= $fieldInvalid('school_id') ?>"
+                       aria-describedby="school_id_error school_id_hint" required>
+                <?php $renderFeedback('school_id'); ?>
+                <small id="school_id_hint" class="text-muted">Enter eight digits. Example: 24-1-12345.</small>
             </div>
 
-            <!-- First Name and Last Name -->
             <div class="row">
+                <?php foreach (['first_name' => ['First Name', 'given-name'], 'last_name' => ['Last Name', 'family-name']] as $field => [$label, $autocomplete]): ?>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" for="<?= $field ?>"><?= $label ?> *</label>
+                        <input type="text" id="<?= $field ?>" name="<?= $field ?>" autocomplete="<?= $autocomplete ?>"
+                               class="form-control<?= $fieldClass($field) ?>" value="<?= escape($values[$field]) ?>"
+                               aria-invalid="<?= $fieldInvalid($field) ?>" aria-describedby="<?= $field ?>_error" required>
+                        <?php $renderFeedback($field); ?>
+                    </div>
+                <?php endforeach; ?>
+            </div>
 
-                <div class="col-md-6 mb-3">
-                    <label class="form-label">First Name *</label>
+            <div class="mb-3">
+                <label class="form-label" for="email">Email Address *</label>
+                <input type="text" id="email" name="email" inputmode="email" autocomplete="email" autocapitalize="none"
+                       class="form-control<?= $fieldClass('email') ?>" value="<?= escape($values['email']) ?>"
+                       aria-invalid="<?= $fieldInvalid('email') ?>" aria-describedby="email_error" required>
+                <?php $renderFeedback('email'); ?>
+            </div>
 
-                    <input
-                        type="text"
-                        name="first_name"
-                        class="form-control"
-                        value="<?= escape($_POST['first_name'] ?? '') ?>"
-                        maxlength="100"
-                        required
-                    >
+            <?php foreach (['course' => ['Course', $courses], 'year_level' => ['Year Level', STUDENT_YEARS]] as $field => [$label, $options]): ?>
+                <div class="mb-3">
+                    <label class="form-label" for="<?= $field ?>"><?= $label ?> *</label>
+                    <select id="<?= $field ?>" name="<?= $field ?>" class="form-select<?= $fieldClass($field) ?>"
+                            aria-invalid="<?= $fieldInvalid($field) ?>" aria-describedby="<?= $field ?>_error" required>
+                        <option value="">Select <?= $label ?></option>
+                        <?php foreach ($options as $option): ?>
+                            <option value="<?= escape($option) ?>" <?= $values[$field] === $option ? 'selected' : '' ?>>
+                                <?= escape($option) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <?php $renderFeedback($field); ?>
                 </div>
+            <?php endforeach; ?>
 
-                <div class="col-md-6 mb-3">
-                    <label class="form-label">Last Name *</label>
-
-                    <input
-                        type="text"
-                        name="last_name"
-                        class="form-control"
-                        value="<?= escape($_POST['last_name'] ?? '') ?>"
-                        maxlength="100"
-                        required
-                    >
-                </div>
-
-            </div>
-
-            <!-- Email -->
             <div class="mb-3">
-                <label class="form-label">Email Address *</label>
-
-                <input
-                    type="email"
-                    name="email"
-                    class="form-control"
-                    value="<?= escape($_POST['email'] ?? '') ?>"
-                    maxlength="150"
-                    required
-                >
-            </div>
-
-            <!-- Course Dropdown -->
-            <div class="mb-3">
-                <label class="form-label">Course *</label>
-
-                <select name="course" class="form-select" required>
-
-                    <option value="">Select your course</option>
-
-                    <?php foreach ($courses as $courseOption): ?>
-
-                        <option
-                            value="<?= escape($courseOption) ?>"
-                            <?= (($_POST['course'] ?? '') === $courseOption)
-                                ? 'selected'
-                                : '' ?>
-                        >
-                            <?= escape($courseOption) ?>
-                        </option>
-
-                    <?php endforeach; ?>
-
-                </select>
-            </div>
-
-            <!-- Year Level -->
-            <div class="mb-3">
-                <label class="form-label">Year Level *</label>
-
-                <select name="year_level" class="form-select" required>
-
-                    <option value="">Select Year Level</option>
-
-                    <?php
-                    $years = STUDENT_YEARS;
-
-                    foreach ($years as $year):
-                    ?>
-
-                        <option
-                            value="<?= escape($year) ?>"
-                            <?= (($_POST['year_level'] ?? '') === $year)
-                                ? 'selected'
-                                : '' ?>
-                        >
-                            <?= escape($year) ?>
-                        </option>
-
-                    <?php endforeach; ?>
-
-                </select>
-            </div>
-
-            <!-- Username -->
-            <div class="mb-3">
-                <label class="form-label">Username *</label>
-
-                <input
-                    type="text"
-                    name="username"
-                    class="form-control"
-                    value="<?= escape($_POST['username'] ?? '') ?>"
-                    minlength="3"
-                    maxlength="50"
-                    autocomplete="username"
-                    required
-                >
-
-                <small class="text-muted">
-                    3–50 characters. Letters, numbers, dots,
-                    underscores, and hyphens are allowed.
+                <label class="form-label" for="username">Username *</label>
+                <input type="text" id="username" name="username" autocomplete="username"
+                       class="form-control<?= $fieldClass('username') ?>" value="<?= escape($values['username']) ?>"
+                       aria-invalid="<?= $fieldInvalid('username') ?>" aria-describedby="username_error username_hint"
+                       minlength="3" maxlength="50" required>
+                <?php $renderFeedback('username'); ?>
+                <small id="username_hint" class="text-muted">
+                    3–50 characters. Letters, numbers, dots, underscores, and hyphens are allowed.
                 </small>
             </div>
 
             <div class="form-check mb-3">
-                <input class="form-check-input" type="checkbox" id="policy_agreement" name="policy_agreement"
-                       value="1" required <?= $policyAgreement ? 'checked' : '' ?>>
+                <input class="form-check-input<?= $fieldClass('policy_agreement') ?>" type="checkbox"
+                       id="policy_agreement" name="policy_agreement" value="1"
+                       aria-invalid="<?= $fieldInvalid('policy_agreement') ?>" aria-describedby="policy_agreement_error"
+                       required <?= $policyAgreement ? 'checked' : '' ?>>
                 <label class="form-check-label" for="policy_agreement">
                     I have read and agree to the <a href="../terms_of_use.php?from=register" target="_blank" rel="noopener"
                         data-registration-policy="registration-terms_of_use">Terms of Use</a>
                     and acknowledge the <a href="../privacy_policy.php?from=register" target="_blank" rel="noopener"
                         data-registration-policy="registration-privacy_policy">Privacy Policy</a>.
                 </label>
+                <?php $renderFeedback('policy_agreement'); ?>
             </div>
 
             <button type="submit" class="btn btn-primary w-100">

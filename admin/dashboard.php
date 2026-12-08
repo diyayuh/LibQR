@@ -318,8 +318,8 @@ require __DIR__ . '/../includes/library_navigation.php';
     </section>
 
     <div class="row g-3 mt-2 library-dashboard-details">
-        <div class="col-12 col-xl-8">
-            <section class="card h-100" aria-labelledby="recent-borrowings-heading">
+        <div class="col-12 col-lg-8">
+            <section class="card h-100 dashboard-recent-borrowings" aria-labelledby="recent-borrowings-heading">
                 <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <h2 class="h5 mb-0" id="recent-borrowings-heading">Recent Borrowing Activity</h2>
                     <a href="borrowings.php" class="btn btn-sm btn-outline-primary">View All</a>
@@ -358,8 +358,8 @@ require __DIR__ . '/../includes/library_navigation.php';
                 </div>
             </section>
         </div>
-        <div class="col-12 col-xl-4">
-            <section class="card" aria-labelledby="inventory-summary-heading">
+        <div class="col-12 col-lg-4">
+            <section class="card h-100" aria-labelledby="inventory-summary-heading">
                 <div class="card-header"><h2 class="h5 mb-0" id="inventory-summary-heading">Inventory Summary</h2></div>
                 <dl class="card-body inventory-summary mb-0">
                     <?php foreach ($inventory as $status => $count): ?>

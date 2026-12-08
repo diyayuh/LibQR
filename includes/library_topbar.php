@@ -18,7 +18,7 @@ if (!$isAdmin && !isset($studentDashboardProfile)) {
             <svg class="library-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#menu"></use></svg>
         </button>
         <span class="library-brand-logo-panel library-topbar-logo">
-            <img class="library-brand-logo" src="../assets/images/libra-logo.png" width="600" height="326" alt="LibRA">
+            <img class="library-brand-logo" src="<?= $libraryLogoSrc ?>" width="600" height="326" alt="LibRA">
         </span>
         <div class="library-topbar-title">
             <small>Visayas State University Isabel</small>

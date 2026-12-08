@@ -137,7 +137,7 @@ $reopenEditor = $error !== '' && ($operation === 'add' || $editing);
         </div>
         <div class="card-body p-2 p-md-3">
             <div class="table-responsive" tabindex="0" role="region" aria-label="Existing categories">
-                <table class="table table-bordered table-hover align-middle mb-0 category-table">
+                <table class="table table-bordered table-hover align-middle mb-0 category-table" data-preserve-table-layout>
                     <thead>
                         <tr>
                             <th scope="col" class="text-center text-nowrap">ID</th>

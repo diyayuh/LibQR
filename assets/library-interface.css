@@ -6,6 +6,11 @@
         --library-table-fill: var(--library-tile-fill);
         --library-table-heading-fill: var(--library-table-header);
         --library-card-blur: blur(10px);
+        --library-navigation-green: #123e34;
+        --library-navigation-text: #f6faf7;
+        --library-navigation-muted: #d0e0d9;
+        --library-navigation-edge: rgba(255, 255, 255, .20);
+        --library-navigation-hover: rgba(255, 255, 255, .12);
         --library-card-fill: rgba(13, 25, 20, .78);
         --library-card-border: #84968d;
         --library-card-band: rgba(255, 255, 255, .09);
@@ -156,6 +161,68 @@
         background: #e2ebdf;
     }
 
+    .library-shell :is(.library-topbar, .library-sidebar) {
+        background-color: var(--library-navigation-green);
+        border-color: var(--library-navigation-edge);
+        color: var(--library-navigation-text);
+    }
+
+    .library-shell .library-topbar {
+        background: linear-gradient(var(--library-card-band), transparent),
+            color-mix(in srgb, var(--library-navigation-green) 94%, transparent);
+        -webkit-backdrop-filter: var(--library-card-blur);
+        backdrop-filter: var(--library-card-blur);
+    }
+
+    .library-shell .library-topbar :is(.library-topbar-title strong, .library-menu-toggle,
+        .admin-account-toggle, .admin-account-toggle .admin-account-icon, .account-header-role,
+        .admin-account-chevron, .student-notification-trigger) {
+        color: var(--library-navigation-text);
+    }
+
+    .library-shell .library-topbar .library-topbar-title small,
+    .library-shell .library-sidebar :is(.library-brand small, .library-menu-heading) {
+        color: var(--library-navigation-muted);
+    }
+
+    .library-shell .library-topbar .library-menu-toggle {
+        background: transparent;
+        border: 0;
+        border-radius: var(--library-control-radius);
+    }
+
+    .library-shell .library-topbar :is(.admin-account-toggle .admin-account-icon,
+        .library-menu-toggle:hover, .admin-account-toggle:hover, .student-notification-trigger:hover,
+        .admin-account-menu[open] > .admin-account-toggle,
+        .student-notification-menu[open] > .student-notification-trigger) {
+        background: var(--library-navigation-hover);
+    }
+
+    .library-shell .library-topbar :is(.library-menu-toggle, .admin-account-toggle,
+        .student-notification-trigger):focus-visible,
+    .library-shell .library-sidebar a:focus-visible {
+        outline: 2px solid var(--library-navigation-muted);
+        outline-offset: 2px;
+    }
+
+    .library-shell .library-sidebar :is(.library-brand, .library-sidebar-secondary) {
+        border-color: var(--library-navigation-edge);
+    }
+
+    .library-shell .library-sidebar :is(nav a, .library-logout):not([aria-current]) {
+        color: var(--library-navigation-text);
+    }
+
+    .library-shell .library-sidebar a:not([aria-current]):is(:hover, :focus-visible) {
+        background: var(--library-navigation-hover);
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+        .library-shell .library-topbar {
+            background: var(--library-navigation-green);
+        }
+    }
+
     .library-theme :is(.card, .modal-content) {
         box-shadow: none;
     }
@@ -200,6 +267,161 @@
         box-shadow: var(--glass-floating-shadow);
     }
 
+    .library-theme .library-about {
+        width: min(36rem, calc(100% - 1rem));
+        max-height: calc(100vh - 1rem);
+        max-height: calc(100dvh - 1rem);
+        overflow: hidden;
+        border-color: var(--library-card-border);
+        border-radius: 1rem;
+        background: var(--glass-floating);
+    }
+
+    .library-about-layout {
+        display: flex;
+        flex-direction: column;
+        max-height: calc(100vh - 1rem - 2px);
+        max-height: calc(100dvh - 1rem - 2px);
+    }
+
+    .library-about-scroll {
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .library-about-scroll:focus-visible {
+        outline: 2px solid var(--library-focus);
+        outline-offset: -2px;
+    }
+
+    .library-about-hero {
+        --library-heading-color: #fff;
+        padding: 1rem;
+        background: linear-gradient(145deg, #174e3e, var(--library-navigation-green) 70%, #0d2f26);
+        color: #f6faf7;
+        text-align: center;
+    }
+
+    .library-about-hero .library-about-logo {
+        width: min(10.5rem, 100%);
+        margin: -.75rem auto -.55rem;
+    }
+
+    .library-about-hero h2 {
+        margin: 0;
+        font-size: clamp(1.5rem, 4vw, 2rem);
+        font-weight: 750;
+        letter-spacing: -.025em;
+    }
+
+    .library-about-subtitle {
+        margin: .25rem 0 0;
+        font-weight: 600;
+    }
+
+    .library-about-tagline {
+        margin: .2rem 0 .5rem;
+        color: #dcece4;
+        font-size: .875rem;
+    }
+
+    .library-about-version {
+        margin: 0;
+        color: #f5d684;
+        font-size: .75rem;
+        font-weight: 700;
+    }
+
+    .library-about-content {
+        display: grid;
+        gap: 1rem;
+        padding: clamp(.875rem, 3vw, 1.25rem);
+        font-size: .875rem;
+    }
+
+    .library-about-content :is(p, ul, dl) {
+        margin: 0;
+    }
+
+    .library-about-content h3 {
+        margin: 0 0 .5rem;
+        font-size: .9375rem;
+        font-weight: 700;
+    }
+
+    .library-about-content section {
+        border-top: 1px solid var(--library-border);
+        padding-block-start: .875rem;
+    }
+
+    .library-about-features,
+    .library-about-technologies,
+    .library-about-tools {
+        display: grid;
+        gap: .5rem .875rem;
+        padding: 0;
+        list-style: none;
+    }
+
+    .library-about-features li,
+    .library-about-technologies li {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+    }
+
+    .library-about-features .library-icon {
+        color: var(--library-accent);
+        font-size: 1.0625rem;
+    }
+
+    .library-about-technologies {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .library-about-tech-logo {
+        flex: 0 0 1.25rem;
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+
+    .library-about-tools dd,
+    .library-about-content .library-about-note,
+    .library-about-footer small {
+        color: var(--library-muted);
+        font-size: .8125rem;
+    }
+
+    .library-about-tools dd {
+        margin: 0;
+    }
+
+    .library-about-content .library-about-note {
+        margin-block-start: .5rem;
+    }
+
+    .library-about-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .75rem;
+        padding: .625rem clamp(.875rem, 3vw, 1.25rem);
+        border-top: 1px solid var(--library-border);
+        background: var(--library-paper);
+    }
+
+    @media (min-width: 480px) {
+        .library-about-features,
+        .library-about-tools {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .library-about-technologies {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+
     .management-row-actions:popover-open {
         background: var(--library-surface);
         backdrop-filter: none;
@@ -227,6 +449,10 @@
 
     .library-theme .card .table-responsive:has(> .table) {
         background: transparent;
+    }
+
+    .library-theme .table-responsive:has(> .category-table) {
+        overflow-x: auto;
     }
 
     .library-theme .mobile-table-label {
@@ -345,7 +571,7 @@
     }
 
     .dashboard-overview .dashboard-tile .stat-value {
-        color: inherit;
+        color: var(--library-card-foreground);
         font-size: 1.875rem;
         font-weight: 700;
     }
@@ -369,6 +595,248 @@
         border-radius: 0;
     }
 
+    .loan-email-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: .75rem;
+        padding-block-end: .75rem;
+        border-block-end: 1px solid var(--library-card-border);
+    }
+
+    .loan-email-stats {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .5rem 1rem;
+    }
+
+    .loan-email-stats-ready dd {
+        color: #f5d684;
+    }
+
+    .loan-email-stats dd {
+        font-size: 1.375rem;
+        font-weight: 750;
+        font-variant-numeric: tabular-nums;
+    }
+
+    @media (min-width: 768px) {
+        .loan-email-stats-history {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+
+    .loan-email-result {
+        border-inline-start: 3px solid #f5d684;
+        padding: .5rem .75rem;
+        background: rgba(255, 255, 255, .08);
+    }
+
+    .library-theme :is(.loan-email-section, .loan-email-review-dialog) .btn.loan-email-action {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: .45rem;
+        min-height: 44px;
+        border: 1px solid #f5d684;
+        background: #f5d684;
+        color: #19352a;
+        font-weight: 650;
+    }
+
+    .library-theme :is(.loan-email-section, .loan-email-review-dialog) .btn.loan-email-action:not(:disabled):is(:hover, :focus-visible) {
+        background: #ffe6a3;
+        color: #19352a;
+    }
+
+    .library-theme :is(.loan-email-section, .loan-email-review-dialog) .btn.loan-email-action:disabled:not([aria-busy]) {
+        border-color: #789287;
+        background: #36554a;
+        color: #e1ebe5;
+        opacity: 1;
+    }
+
+    .library-theme :is(.loan-email-section, .loan-email-review-dialog) .loan-email-action[aria-busy="true"] {
+        opacity: 1;
+        cursor: progress;
+    }
+
+    .loan-email-action[aria-busy="true"] > .library-icon {
+        display: none;
+    }
+
+    .loan-email-action[aria-busy="true"]::before {
+        content: "";
+        width: .85rem;
+        height: .85rem;
+        border: 2px solid currentColor;
+        border-inline-end-color: transparent;
+        border-radius: 50%;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .loan-email-action[aria-busy="true"]::before {
+            animation: spinner-border .75s linear infinite;
+        }
+    }
+
+    .library-theme :is(.loan-email-section, .loan-email-review-dialog) .btn:focus-visible {
+        outline: 2px solid #ffe6a3;
+        outline-offset: 2px;
+    }
+
+    .library-theme .loan-email-review-dialog {
+        --library-heading-color: #fff;
+        --library-card-foreground: #f6faf7;
+        --bs-secondary-color: #dceae2;
+        --library-border: rgba(255, 255, 255, .22);
+        --library-table-heading-fill: rgba(255, 255, 255, .10);
+        --library-table-hover: rgba(255, 255, 255, .08);
+        width: min(54rem, calc(100% - 1rem));
+        max-height: calc(100vh - 1rem);
+        max-height: calc(100dvh - 1rem);
+        overflow: hidden;
+        border-radius: .875rem;
+        border-color: var(--library-border);
+        background: #123e34;
+        color: var(--library-card-foreground);
+    }
+
+    @media (prefers-reduced-transparency: no-preference) {
+        .library-theme .loan-email-review-dialog {
+            background: rgba(18, 62, 52, .99);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+        }
+    }
+
+    .loan-email-review-dialog::backdrop {
+        background: rgba(6, 23, 17, .72);
+        backdrop-filter: blur(4px);
+    }
+
+    .loan-email-review-layout {
+        display: flex;
+        flex-direction: column;
+        max-height: calc(100vh - 1rem - 2px);
+        max-height: calc(100dvh - 1rem - 2px);
+    }
+
+    .loan-email-review-header,
+    .loan-email-review-actions {
+        display: flex;
+        flex-shrink: 0;
+        align-items: center;
+        gap: .5rem;
+        padding: .625rem .875rem;
+    }
+
+    .loan-email-review-header {
+        justify-content: space-between;
+        border-block-end: 1px solid var(--library-border);
+    }
+
+    .loan-email-review-header h2 {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+    }
+
+    .loan-email-review-header h2 .library-icon {
+        color: #f5d684;
+    }
+
+    .library-theme .loan-email-review-dialog .loan-email-review-header h2 {
+        color: #fff;
+    }
+
+    .loan-email-review-body {
+        min-height: 0;
+        overflow-y: auto;
+        padding: .75rem .875rem;
+        color: var(--bs-secondary-color);
+    }
+
+    .library-theme .loan-email-review-dialog .loan-email-review-body > p {
+        color: #dceae2;
+    }
+
+    .loan-email-review-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        border-block-start: 1px solid var(--library-border);
+    }
+
+    .library-theme .loan-email-review-dialog :is(.loan-email-cancel, .loan-email-close) {
+        min-height: 44px;
+        border: 1px solid #92ad9e;
+        color: #f6faf7;
+    }
+
+    .library-theme .loan-email-review-dialog :is(.loan-email-cancel, .loan-email-close):not(:disabled):hover {
+        background: rgba(255, 255, 255, .12);
+        color: #fff;
+    }
+
+    .loan-email-close {
+        flex: 0 0 44px;
+    }
+
+    .loan-email-table-scroll {
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    .loan-email-history-table {
+        min-width: 42rem;
+    }
+
+    .loan-email-review-table {
+        min-width: 34rem;
+    }
+
+    .library-theme .loan-email-review-dialog .loan-email-review-table {
+        --bs-table-color: #f6faf7;
+        --bs-table-hover-color: #fff;
+    }
+
+    .library-theme .loan-email-review-dialog .loan-email-review-table > thead {
+        background: #245342;
+    }
+
+    .library-theme .loan-email-review-dialog .loan-email-review-table > thead > tr > th,
+    .library-theme .loan-email-review-dialog .loan-email-review-table > tbody > tr > td {
+        color: #f6faf7;
+    }
+
+    .library-theme :is(.loan-email-history-table, .loan-email-review-table) {
+        width: 100%;
+        vertical-align: top;
+        overflow-wrap: anywhere;
+    }
+
+    .loan-email-type {
+        white-space: normal;
+        text-align: start;
+        line-height: 1.2;
+    }
+
+    .loan-email-type-reminder {
+        background: #f5d684;
+        color: #19352a;
+    }
+
+    .loan-email-type-overdue {
+        background: #ffcec5;
+        color: #692b23;
+    }
+
+    :is(.loan-email-table-scroll, .loan-email-review-body) {
+        scrollbar-width: thin;
+        scrollbar-color: #749b87 #16362c;
+    }
+
     .dashboard-overview .student-loan-summary {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -381,6 +849,7 @@
 
     .student-loan-summary dd {
         margin: .25rem 0 0;
+        color: var(--library-card-foreground);
         font-size: 1.625rem;
         font-weight: 700;
         font-variant-numeric: tabular-nums;
@@ -439,6 +908,16 @@
     }
 
     @media (min-width: 992px) {
+        .library-dashboard-details .card-header {
+            display: flex;
+            align-items: center;
+            min-block-size: 3rem;
+        }
+
+        .dashboard-recent-borrowings tbody > tr:nth-child(n + 4) {
+            display: none;
+        }
+
         body.library-theme.library-shell {
             --library-header-height: 4.75rem;
             --sidebar-width: clamp(14rem, 21vw, 17rem);
@@ -458,9 +937,8 @@
             margin: 0;
             padding: .75rem 1.5rem;
             border: 0;
-            border-block-end: 1px solid var(--library-border);
-            border-radius: 0;
-            background: var(--library-surface);
+            border-block-end: 1px solid var(--library-navigation-edge);
+            border-radius: 0 0 var(--library-card-radius) var(--library-card-radius);
         }
 
         .library-shell .library-topbar-logo {
@@ -479,6 +957,12 @@
     }
 
     @media (max-width: 575.98px) {
+        .library-theme .category-table {
+            --library-cell-padding: .375rem .5rem;
+            min-width: 27rem;
+            font-size: .8125rem;
+        }
+
         .library-theme .student-records-table > :is(thead, tbody) > tr > :is(th, td):last-child:not([colspan]) {
             background-color: var(--library-sticky-cell-fill, var(--glass-surface-solid));
         }

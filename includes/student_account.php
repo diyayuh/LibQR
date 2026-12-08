@@ -24,6 +24,7 @@ $studentAccountDetails = [
             <svg class="library-icon" aria-hidden="true"><use href="../assets/lucide.svg#user"></use></svg>
             <span>My Profile</span>
         </button>
+        <?php require __DIR__ . '/account_about_trigger.php'; ?>
         <div class="admin-account-logout">
             <a class="admin-logout-choice" href="../actions/logout.php">
                 <svg class="library-icon" aria-hidden="true"><use href="../assets/lucide.svg#log-out"></use></svg>
@@ -39,3 +40,4 @@ $profileName = $studentAccountName;
 $profileRole = $studentAccountRole;
 $profileDetails = $studentAccountDetails;
 require __DIR__ . '/account_profile_dialog.php';
+require __DIR__ . '/account_about_dialog.php';

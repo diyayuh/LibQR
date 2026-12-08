@@ -2,8 +2,10 @@
 
 const LOAN_NOTIFICATION_TYPE_SQL = "CASE WHEN b.due_date > CURDATE()
     THEN 'DUE_REMINDER' ELSE 'OVERDUE' END";
+const LOAN_NOTIFICATION_MANUAL_BATCH_SIZE = 2;
+const LOAN_NOTIFICATION_REVIEW_TTL = 600;
 
-function loanNotificationCandidates(PDO $pdo, ?int $borrowingId = null): array
+function loanNotificationCandidates(PDO $pdo, ?int $borrowingId = null, bool $afterReservation = false): array
 {
     $type = LOAN_NOTIFICATION_TYPE_SQL;
     $sql = "SELECT b.borrowing_id, b.borrow_date, b.due_date,
@@ -34,15 +36,17 @@ function loanNotificationCandidates(PDO $pdo, ?int $borrowingId = null): array
     if ($borrowingId !== null) {
         $sql .= ' AND b.borrowing_id = ?';
         $params[] = $borrowingId;
-    } else {
-        // Process reminders first, starting with those closest to their due date.
+    }
+    if (!$afterReservation) {
         $sql .= " AND NOT EXISTS (
                 SELECT 1 FROM loan_email_notifications n
                 WHERE n.borrowing_id = b.borrowing_id AND n.notification_type = $type
                     AND (n.delivery_guard = 1 OR
                         (n.status = 'FAILED' AND n.attempted_at > DATE_SUB(NOW(), INTERVAL 1 HOUR)))
-            ) ORDER BY (b.due_date > CURDATE()) DESC, b.due_date, b.borrowing_id";
+            )";
     }
+    // Process reminders first, starting with those closest to their due date.
+    $sql .= ' ORDER BY (b.due_date > CURDATE()) DESC, b.due_date, b.borrowing_id';
     $query = $pdo->prepare($sql);
     $query->execute($params);
     return $query->fetchAll(PDO::FETCH_ASSOC);
@@ -62,10 +66,15 @@ function loanNotificationHasEmail(array $loan): bool
     return $loan['recipient_email'] !== null && filter_var($loan['recipient_email'], FILTER_VALIDATE_EMAIL) !== false;
 }
 
-function runLoanNotifications(PDO $pdo, ?callable $send = null, ?callable $beforeProcessing = null): array
+function runLoanNotifications(
+    PDO $pdo,
+    ?callable $send = null,
+    ?callable $beforeProcessing = null,
+    ?array $reviewedBatch = null
+): array
 {
     $counts = ['eligible' => 0, 'sent' => 0, 'failed' => 0, 'unconfirmed' => 0,
-        'skipped_email' => 0, 'skipped_changed' => 0, 'busy' => false];
+        'skipped_email' => 0, 'skipped_changed' => 0, 'deferred' => 0, 'busy' => false];
     $lockName = $pdo->query("SELECT CONCAT('libra-loans:', SHA1(DATABASE()))")->fetchColumn();
     $lock = $pdo->prepare('SELECT GET_LOCK(?, 0)');
     $lock->execute([$lockName]);
@@ -82,14 +91,30 @@ function runLoanNotifications(PDO $pdo, ?callable $send = null, ?callable $befor
         if ($beforeProcessing !== null) {
             $beforeProcessing($pdo);
         }
-        foreach (loanNotificationCandidates($pdo) as $loan) {
+        $loans = $reviewedBatch === null ? loanNotificationCandidates($pdo)
+            : array_slice($reviewedBatch, 0, LOAN_NOTIFICATION_MANUAL_BATCH_SIZE);
+        $deadline = hrtime(true) + 8_000_000_000;
+        foreach ($loans as $loan) {
+            if ($reviewedBatch !== null) {
+                if ($counts['eligible'] > 0 && hrtime(true) >= $deadline) {
+                    $counts['deferred']++;
+                    continue;
+                }
+
+                // Check eligibility, the retry window, and the exact details the Admin reviewed.
+                $current = loanNotificationCandidates($pdo, (int) $loan['borrowing_id'])[0] ?? null;
+                if ($current !== $loan) {
+                    $counts['skipped_changed']++;
+                    continue;
+                }
+            }
             if (!loanNotificationHasEmail($loan)) {
                 $counts['skipped_email']++;
                 continue;
             }
             $counts['eligible']++;
             if ($send !== null) {
-                $result = attemptLoanNotification($pdo, $loan, $send);
+                $result = attemptLoanNotification($pdo, $loan, $send, $reviewedBatch !== null);
                 $counts[$result]++;
             }
         }
@@ -101,7 +126,7 @@ function runLoanNotifications(PDO $pdo, ?callable $send = null, ?callable $befor
     return $counts;
 }
 
-function attemptLoanNotification(PDO $pdo, array $loan, callable $send): string
+function attemptLoanNotification(PDO $pdo, array $loan, callable $send, bool $requireReviewedDetails = false): string
 {
     // Commit the reservation before SMTP so an interrupted attempt is never retried blindly.
     $reserve = $pdo->prepare("INSERT INTO loan_email_notifications
@@ -117,8 +142,9 @@ function attemptLoanNotification(PDO $pdo, array $loan, callable $send): string
         $lock = $pdo->prepare('SELECT borrowing_id FROM borrowings WHERE borrowing_id = ? FOR UPDATE');
         $lock->execute([$loan['borrowing_id']]);
         $lock->fetchColumn();
-        $current = loanNotificationCandidates($pdo, (int) $loan['borrowing_id'])[0] ?? null;
-        if (!$current || $current['notification_type'] !== $loan['notification_type'] || !loanNotificationHasEmail($current)) {
+        $current = loanNotificationCandidates($pdo, (int) $loan['borrowing_id'], true)[0] ?? null;
+        if (!$current || $current['notification_type'] !== $loan['notification_type'] || !loanNotificationHasEmail($current)
+            || ($requireReviewedDetails && $current !== $loan)) {
             $pdo->prepare("DELETE FROM loan_email_notifications WHERE notification_id = ? AND status = 'SENDING'")
                 ->execute([$notificationId]);
             $pdo->commit();

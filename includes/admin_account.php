@@ -22,12 +22,7 @@ $accountHeaderOptions = 'admin-account-options';
             <svg class="library-icon" aria-hidden="true"><use href="../assets/lucide.svg#lock"></use></svg>
             <span>Change Password</span>
         </button>
-        <button type="button" data-account-dialog-target="admin-about" aria-haspopup="dialog">
-            <svg class="library-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4m0-4h.01"></path>
-            </svg>
-            <span>About VSU QRLibrary</span>
-        </button>
+        <?php require __DIR__ . '/account_about_trigger.php'; ?>
         <div class="admin-account-logout">
             <button type="button" class="admin-logout-choice" data-account-dialog-target="admin-logout" aria-haspopup="dialog">
                 <svg class="library-icon" aria-hidden="true"><use href="../assets/lucide.svg#log-out"></use></svg>
@@ -80,50 +75,7 @@ require __DIR__ . '/account_profile_dialog.php';
     </div>
 </dialog>
 
-<dialog class="admin-account-dialog" id="admin-about" aria-labelledby="admin-about-heading" closedby="none">
-    <form method="dialog" class="admin-account-dialog-content">
-
-        <header class="admin-dialog-header">
-            <h2 class="h5 mb-0" id="admin-about-heading">About VSU QRLibrary</h2>
-            <button type="submit" class="admin-dialog-close" data-account-dialog-close aria-label="Close About VSU QRLibrary">
-                <svg class="library-icon" aria-hidden="true"><use href="../assets/lucide.svg#x"></use></svg>
-            </button>
-        </header>
-
-        <p>
-            <strong>VSU QRLibrary</strong> is a web-based library management system
-            developed for Visayas State University Isabel. It is designed to
-            streamline library operations through centralized book management,
-            QR-assisted book copy tracking, and efficient borrowing and returning
-            transactions.
-        </p>
-
-        <h3 class="h6 mt-3">Key Features</h3>
-        <ul>
-            <li>Book and Category Management</li>
-            <li>Book Copies Management</li>
-            <li>QR Code Generation and Scanning</li>
-            <li>Student Account Management</li>
-            <li>Borrowing and Return Management</li>
-            <li>Borrowing History and Library Reports</li>
-        </ul>
-
-        <h3 class="h6 mt-3">Developed By</h3>
-        <p class="mb-1">Dia Carla R. Pepito</p>
-        <p class="mb-1">Angelyn C. Esnaldo</p>
-
-        <h3 class="h6 mt-3">Developed For</h3>
-        <p>Visayas State University Isabel</p>
-
-        <h3 class="h6 mt-3">Technologies Used</h3>
-        <p>PHP, MySQL, JavaScript, Bootstrap 5, HTML5, and CSS3</p>
-
-        <p class="small text-muted mt-3 mb-3">
-            VSU QRLibrary · Version 1.0.0
-        </p>
-
-    </form>
-</dialog>
+<?php require __DIR__ . '/account_about_dialog.php'; ?>
 
 <dialog class="admin-account-dialog admin-logout-dialog" id="admin-logout"
         aria-labelledby="admin-logout-heading" aria-describedby="admin-logout-message">
