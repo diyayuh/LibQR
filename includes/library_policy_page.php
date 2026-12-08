@@ -45,17 +45,7 @@ $libraryAssetPath = 'assets/';
             </div>
             <article class="col-lg-8">
                 <div class="card p-3 p-sm-4">
-                    <?php foreach ($policySections as $id => [$heading, $paragraphs]): ?>
-                        <section class="library-policy-section" id="<?= escape($id) ?>" tabindex="-1">
-                            <h2 class="h4"><?= escape($heading) ?></h2>
-                            <?php foreach ($paragraphs as $paragraph): ?>
-                                <p><?= escape($paragraph) ?></p>
-                            <?php endforeach; ?>
-                            <?php foreach ($policyReferences[$id] ?? [] as $label => $href): ?>
-                                <p><a href="<?= escape($href) ?>"><?= escape($label) ?></a></p>
-                            <?php endforeach; ?>
-                        </section>
-                    <?php endforeach; ?>
+                    <?php require __DIR__ . '/library_policy_sections.php'; ?>
                 </div>
             </article>
         </div>

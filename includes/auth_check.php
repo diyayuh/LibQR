@@ -8,7 +8,7 @@ $sessionTimeout = 1800;
 // Check if user is logged in
 function requireLogin() {
     if (!isset($_SESSION['user_id'])) {
-        header('Location: /vsuQrLib/auth/login.php');
+        header('Location: ../auth/login.php');
         exit;
     }
 }
@@ -41,7 +41,7 @@ if (
     // Destroy session
     session_destroy();
 
-    header('Location: /vsuQrLib/auth/login.php?timeout=1');
+    header('Location: ../auth/login.php?timeout=1');
     exit;
 }
 
@@ -60,7 +60,7 @@ if ($_SESSION['role'] === 'Student') {
     $studentAccount->execute([$_SESSION['user_id']]);
     $account = $studentAccount->fetch();
     if (!$account || ($_SESSION['student_session_version'] ?? 0) !== (int) $account['student_session_version']) {
-        header('Location: /vsuQrLib/actions/logout.php');
+        header('Location: ../actions/logout.php');
         exit;
     }
     $_SESSION['student_session_version'] = (int) $account['student_session_version'];
@@ -74,7 +74,7 @@ if (
     basename($_SERVER['SCRIPT_NAME']) !== 'dashboard.php' &&
     basename($_SERVER['SCRIPT_NAME']) !== 'logout.php'
 ) {
-    header('Location: /vsuQrLib/student/dashboard.php');
+    header('Location: ../student/dashboard.php');
     exit;
 }
 // Check user role

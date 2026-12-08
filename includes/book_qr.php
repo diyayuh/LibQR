@@ -8,7 +8,7 @@ function saveBookCopyQr(string $directory, int $copyId, string $value, array &$c
     if (!is_dir($directory) && !@mkdir($directory, 0755, true) && !is_dir($directory)) {
         throw new RuntimeException('Cannot create the QR directory.');
     }
-    $png = buildLibraryQr($value)->getString();
+    $png = buildLibraryQr($value);
     $path = $directory . DIRECTORY_SEPARATOR . "copy_{$copyId}.png";
     $file = @fopen($path, 'xb');
     if ($file === false) {

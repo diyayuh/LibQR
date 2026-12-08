@@ -1,0 +1,228 @@
+.student-catalog .student-page-heading {
+    margin-block-end: .85rem;
+}
+
+.student-catalog .student-page-heading p,
+.student-catalog .catalog-secondary,
+.student-catalog .catalog-book-details {
+    color: #e2ede6;
+}
+
+.student-catalog .catalog-filters {
+    display: grid;
+    gap: .7rem;
+    padding: .8rem;
+    margin-block-end: 1rem;
+}
+
+.catalog-filters > div {
+    min-width: 0;
+}
+
+.catalog-filters .form-label {
+    margin-block-end: .25rem;
+    font-size: .875rem;
+    font-weight: 600;
+}
+
+.student-catalog .catalog-filters :is(.form-control, .form-select) {
+    min-height: 2.75rem;
+    padding-block: .35rem;
+    color: #182821;
+    background-color: #fffefb;
+}
+
+.student-catalog .catalog-filters .form-control::placeholder {
+    color: #4b6055;
+    opacity: 1;
+}
+
+.catalog-search-field {
+    position: relative;
+}
+
+.student-catalog .catalog-search-field .form-control {
+    padding-inline-start: 2.75rem;
+}
+
+.catalog-search-button {
+    position: absolute;
+    inset: 0 auto 0 0;
+    display: grid;
+    width: 2.5rem;
+    place-items: center;
+    padding: 0;
+    color: #285544;
+    background: transparent;
+    border: 0;
+    border-radius: var(--library-control-radius);
+}
+
+.catalog-collection-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: .65rem;
+    margin-block-end: .75rem;
+}
+
+.catalog-view-toggle:not([hidden]) {
+    display: inline-flex;
+    padding: .2rem;
+    gap: .2rem;
+    background: var(--library-card-fill);
+    border: 1px solid var(--library-card-border);
+    border-radius: var(--library-control-radius);
+}
+
+.catalog-view-toggle button {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    min-height: 2.5rem;
+    padding: .3rem .65rem;
+    color: #fff;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--library-control-radius);
+}
+
+.catalog-view-toggle button:hover {
+    border-color: #b3c7bc;
+}
+
+.catalog-view-toggle button[aria-pressed="true"] {
+    color: #173d30;
+    background: #e4f3e9;
+    font-weight: 600;
+}
+
+.catalog-view-toggle button:focus-visible,
+.catalog-book-details summary:focus-visible {
+    outline: 2px solid #f8e5a1;
+    outline-offset: 2px;
+}
+
+.catalog-search-button:focus-visible {
+    outline: 2px solid #285544;
+    outline-offset: -4px;
+}
+
+.catalog-results {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .75rem;
+}
+
+.catalog-book,
+.catalog-book-body {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.catalog-book-body {
+    padding: clamp(.65rem, 2vw, 1rem);
+}
+
+.student-catalog .catalog-book-title {
+    margin-block-end: .3rem;
+    font-size: clamp(1rem, 2vw, 1.15rem);
+    line-height: 1.3;
+}
+
+.catalog-cover {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    max-height: 10rem;
+    padding: .45rem;
+    object-fit: contain;
+    background: #223931;
+}
+
+.catalog-cover-placeholder {
+    display: grid;
+    place-items: center;
+    color: #dce9e2;
+    text-align: center;
+    font-size: .75rem;
+}
+
+.catalog-availability {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .5rem;
+    font-size: .8125rem;
+}
+
+.catalog-available {
+    color: #163b2d;
+    background: #dcf2e4;
+}
+
+.catalog-unavailable {
+    color: #671f28;
+    background: #f9e1e3;
+}
+
+.catalog-book-details {
+    margin-block-start: .45rem;
+    font-size: .875rem;
+}
+
+.catalog-book-details summary {
+    padding-block: .25rem;
+    cursor: pointer;
+}
+
+.catalog-book-details p {
+    white-space: pre-line;
+}
+
+.catalog-results .catalog-empty {
+    grid-column: 1 / -1;
+}
+
+.catalog-results[data-view="list"] .catalog-book {
+    display: grid;
+    grid-template-columns: clamp(3.4rem, 14vw, 4.5rem) minmax(0, 1fr);
+    align-items: start;
+    gap: .75rem;
+    padding: .65rem;
+}
+
+.catalog-results[data-view="list"] .catalog-cover {
+    aspect-ratio: 2 / 3;
+    padding: .2rem;
+    border-radius: var(--library-control-radius);
+}
+
+.catalog-results[data-view="list"] .catalog-book-body {
+    padding: 0;
+}
+
+@media (width >= 360px) {
+    .catalog-results[data-view="tile"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (width >= 576px) {
+    .student-catalog .catalog-filters {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 15rem);
+    }
+}
+
+@media (width >= 768px) {
+    .catalog-results[data-view="tile"] {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (width >= 1200px) {
+    .catalog-results[data-view="tile"] {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}

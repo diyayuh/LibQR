@@ -59,12 +59,12 @@ if (
 
     // Redirect according to user role
     if ($user['role'] === 'Admin') {
-        header('Location: /vsuQrLib/admin/dashboard.php');
+        header('Location: ../admin/dashboard.php');
         exit;
     }
 
     if ($user['role'] === 'Student') {
-        header('Location: /vsuQrLib/student/dashboard.php');
+        header('Location: ../student/dashboard.php');
         exit;
     }
 }

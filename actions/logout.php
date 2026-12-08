@@ -29,5 +29,5 @@ header('Pragma: no-cache');
 header('Expires: 0');
 
 // Redirect to login
-header('Location: /vsuQrLib/auth/login.php');
+header('Location: ../auth/login.php');
 exit;

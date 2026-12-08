@@ -3,7 +3,7 @@ require_once __DIR__ . '/../includes/auth_check.php';
 require_once __DIR__ . '/../config/database.php';
 
 if ($_SESSION['role'] !== 'Student') {
-    header('Location: /vsuQrLib/auth/login.php');
+    header('Location: ../auth/login.php');
     exit;
 }
 
@@ -71,6 +71,7 @@ $categories = $pdo->query("
     FROM categories
     ORDER BY category_name ASC
 ")->fetchAll(PDO::FETCH_ASSOC);
+$catalogIconVersion = filemtime(__DIR__ . '/../assets/lucide.svg');
 ?>
 
 <!DOCTYPE html>
@@ -82,79 +83,72 @@ $categories = $pdo->query("
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
     <?php require __DIR__ . '/../includes/library_styles.php'; ?>
+    <link rel="stylesheet" href="../assets/student-catalog.css?v=<?= filemtime(__DIR__ . '/../assets/student-catalog.css') ?>">
 </head>
 
 <body class="library-theme library-shell">
 
 <?php require __DIR__ . '/../includes/library_navigation.php'; ?>
 
-<main class="container py-4">
+<main class="container py-3 py-md-4 student-catalog">
 
     <header class="student-page-heading">
         <h1>Book Catalog</h1>
         <p>Explore books available in the university library.</p>
     </header>
 
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-body">
+    <form method="get" action="catalog.php" id="catalog-filters" class="card catalog-filters">
+        <div>
+            <label class="form-label" for="catalog-search">Search books</label>
+            <div class="catalog-search-field">
+                <input type="search" class="form-control" name="search" id="catalog-search" maxlength="255"
+                       placeholder="Book title or author" value="<?= e($search) ?>">
+                <button type="submit" class="catalog-search-button" aria-label="Search books">
+                    <svg class="library-icon" aria-hidden="true"><use href="../assets/lucide.svg?v=<?= $catalogIconVersion ?>#search"></use></svg>
+                </button>
+            </div>
+        </div>
 
-            <form method="get" action="catalog.php" id="catalog-filters" class="row g-3 align-items-end">
+        <div>
+            <label class="form-label" for="catalog-category">Category</label>
+            <select name="category" id="catalog-category" class="form-select">
+                <option value="">All categories</option>
+                <?php foreach ($categories as $category): ?>
+                    <option value="<?= e($category['category_id']) ?>"
+                        <?= (string) $category_id === (string) $category['category_id'] ? 'selected' : '' ?>>
+                        <?= e($category['category_name']) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+    </form>
 
-                <div class="col-12 col-md">
-                    <label class="form-label" for="catalog-search">Search books</label>
-                    <input type="search" class="form-control" name="search" id="catalog-search" maxlength="255"
-                           placeholder="Book title or author" value="<?= e($search) ?>">
-                </div>
-
-                <div class="col-12 col-sm-auto">
-                    <label class="form-label" for="catalog-category">Category</label>
-                    <select name="category" id="catalog-category" class="form-select">
-                        <option value="">All categories</option>
-
-                        <?php foreach ($categories as $category): ?>
-                            <option
-                                value="<?= e($category['category_id']) ?>"
-                                <?= (string)$category_id === (string)$category['category_id'] ? 'selected' : '' ?>
-                            >
-                                <?= e($category['category_name']) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
-            </form>
-
+    <div class="catalog-collection-heading">
+        <div>
+            <h2 class="h4 mb-1">Library Collection</h2>
+            <span id="catalog-filter-message" class="catalog-secondary small" role="status">
+                <?= count($books) ?> matching <?= count($books) === 1 ? 'book' : 'books' ?>
+            </span>
+        </div>
+        <div class="catalog-view-toggle" role="group" aria-label="Catalog view" hidden>
+            <button type="button" data-catalog-view="tile" aria-pressed="true" aria-controls="catalog-results">
+                <svg class="library-icon" aria-hidden="true"><use href="../assets/lucide.svg?v=<?= $catalogIconVersion ?>#layout-grid"></use></svg>
+                <span>Tile <span class="visually-hidden">View</span></span>
+            </button>
+            <button type="button" data-catalog-view="list" aria-pressed="false" aria-controls="catalog-results">
+                <svg class="library-icon" aria-hidden="true"><use href="../assets/lucide.svg?v=<?= $catalogIconVersion ?>#list"></use></svg>
+                <span>List <span class="visually-hidden">View</span></span>
+            </button>
         </div>
     </div>
 
-    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
-        <h2 class="mb-0">Library Collection</h2>
-        <span id="catalog-filter-message" class="text-muted small" role="status">
-            <?= count($books) ?> matching <?= count($books) === 1 ? 'book' : 'books' ?>
-        </span>
-    </div>
-
-    <div class="row g-4" id="catalog-results" aria-busy="false">
+    <div class="catalog-results" id="catalog-results" data-view="tile" aria-busy="false">
         <?php require __DIR__ . '/../includes/student_catalog_cards.php'; ?>
     </div>
 
 </main>
 
-<script src="../assets/library-live-filter.js"></script>
-<script>
-const catalogResults = document.getElementById('catalog-results');
-bindLibraryLiveFilter({
-    form: document.getElementById('catalog-filters'),
-    search: document.getElementById('catalog-search'),
-    filter: document.getElementById('catalog-category'),
-    rows: catalogResults,
-    results: catalogResults,
-    message: document.getElementById('catalog-filter-message'),
-    countRows: () => {
-        const count = catalogResults.querySelectorAll('[data-catalog-result]').length;
-        return count + (count === 1 ? ' matching book' : ' matching books');
-    },
-});
-</script>
+<script src="../assets/library-live-filter.js" defer></script>
+<script src="../assets/student-catalog.js?v=<?= filemtime(__DIR__ . '/../assets/student-catalog.js') ?>" defer></script>
 </body>
 </html>

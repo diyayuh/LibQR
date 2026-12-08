@@ -1,10 +1,21 @@
 <?php
 
+require_once __DIR__ . '/../config/deployment_settings.php';
+
 const STUDENT_QR_PREFIX = 'VSU-STUDENT:';
 
 function studentQrKey(): string
 {
-    $key = getenv('STUDENT_QR_KEY');
+    $settings = deploymentSettings();
+    if ($settings === null && PHP_OS_FAMILY === 'Windows') {
+        // The XAMPP installation directory is outside htdocs.
+        $localFile = dirname(__DIR__, 3) . '/vsu-qrlibrary-student-qr.php';
+        if (is_file($localFile)) {
+            $settings = require $localFile;
+        }
+    }
+
+    $key = is_array($settings) ? ($settings['student_qr_key'] ?? null) : null;
     if (!is_string($key) || !preg_match('/\A[0-9a-fA-F]{64}\z/', $key)) {
         throw new RuntimeException('Student QR encryption key is unavailable.');
     }

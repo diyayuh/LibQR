@@ -8,7 +8,7 @@ require_once __DIR__ . '/../includes/book_qr.php';
 
 // Admin-only access
 if ($_SESSION['role'] !== 'Admin') {
-    header('Location: /vsuQrLib/auth/login.php');
+    header('Location: ../auth/login.php');
     exit;
 }
 
@@ -26,14 +26,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         // QR Code storage directory
         $qrDirectory = __DIR__ . '/../uploads/qr_codes/';
-
-        if (!is_dir($qrDirectory)) {
-            throw new RuntimeException('QR Code folder does not exist.');
-        }
-
-        if (!is_writable($qrDirectory)) {
-            throw new RuntimeException('QR Code folder is not writable.');
-        }
 
         // Get all book copies with existing QR code values
         $stmt = $pdo->query(
@@ -64,11 +56,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 continue;
             }
 
-            // Generate QR Code image
-            $result = buildBookCopyQr($qrValue);
-
-            // Save QR Code image
-            $result->saveToFile($filePath);
+            $createdFiles = [];
+            try {
+                saveBookCopyQr($qrDirectory, $copyId, $qrValue, $createdFiles);
+            } catch (Throwable $failure) {
+                removeUncommittedBookQrs($createdFiles);
+                error_log('Book QR image generation failed (' . get_class($failure) . ').');
+                throw new RuntimeException('Could not generate the book QR image. Check the QR diagnostics and storage permissions.');
+            }
 
             $generated++;
         }

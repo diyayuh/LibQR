@@ -231,6 +231,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <?php require __DIR__ . '/../includes/library_styles.php'; ?>
+    <link rel="stylesheet" href="../assets/registration-policies.css">
+    <script src="../assets/registration-policies.js" defer></script>
 </head>
 
 <body class="library-theme">
@@ -400,9 +402,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <input class="form-check-input" type="checkbox" id="policy_agreement" name="policy_agreement"
                        value="1" required <?= $policyAgreement ? 'checked' : '' ?>>
                 <label class="form-check-label" for="policy_agreement">
-                    I have read and agree to the <a href="../terms_of_use.php?from=register" target="_blank" rel="noopener">Terms of Use</a>
-                    and acknowledge the <a href="../privacy_policy.php?from=register" target="_blank" rel="noopener">Privacy Policy</a>
-                    (both open in a new tab).
+                    I have read and agree to the <a href="../terms_of_use.php?from=register" target="_blank" rel="noopener"
+                        data-registration-policy="registration-terms_of_use">Terms of Use</a>
+                    and acknowledge the <a href="../privacy_policy.php?from=register" target="_blank" rel="noopener"
+                        data-registration-policy="registration-privacy_policy">Privacy Policy</a>.
                 </label>
             </div>
 
@@ -425,6 +428,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
 
 </div>
+
+<?php foreach (['terms_of_use' => 'Terms of Use', 'privacy_policy' => 'Privacy Policy'] as $policyFile => $policyTitle): ?>
+    <?php
+    require __DIR__ . '/../includes/' . $policyFile . '_content.php';
+    $policyDialogId = 'registration-' . $policyFile;
+    $policySectionPrefix = $policyDialogId . '-section-';
+    ?>
+    <dialog class="registration-policy-dialog" id="<?= escape($policyDialogId) ?>"
+            aria-labelledby="<?= escape($policyDialogId) ?>-title" closedby="none">
+        <header class="registration-policy-header">
+            <h2 class="h3 mb-0" id="<?= escape($policyDialogId) ?>-title"><?= escape($policyTitle) ?></h2>
+            <button type="button" class="registration-policy-close" aria-label="Close <?= escape($policyTitle) ?>"
+                    data-registration-policy-close autofocus><span aria-hidden="true">&times;</span></button>
+        </header>
+        <div class="registration-policy-body" tabindex="0" role="region" aria-labelledby="<?= escape($policyDialogId) ?>-title">
+            <?php require __DIR__ . '/../includes/library_policy_sections.php'; ?>
+        </div>
+    </dialog>
+<?php endforeach; ?>
 
 </body>
 </html>

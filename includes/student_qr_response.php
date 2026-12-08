@@ -10,7 +10,7 @@ try {
     }
     $payload = studentQrPayload($identity, $userId);
     if ($view === 'image' || $view === 'download') {
-        $png = buildLibraryQr($payload, 1024, 128)->getString();
+        $png = buildLibraryQr($payload, 1024, 128);
         header('Content-Type: image/png');
         header('X-Content-Type-Options: nosniff');
         if ($view === 'download') {
@@ -20,7 +20,7 @@ try {
         exit;
     }
 } catch (Throwable $error) {
-    error_log('Student QR display failed (code ' . $error->getCode() . ').');
+    error_log('Student QR display failed (' . get_class($error) . ').');
     http_response_code(503);
     exit('Your Student QR is unavailable. Please try again later.');
 }

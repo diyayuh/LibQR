@@ -6,7 +6,7 @@ require_once __DIR__ . '/../includes/csrf.php';
 require_once __DIR__ . '/../includes/book_creation.php';
 
 if ($_SESSION['role'] !== 'Admin') {
-    header('Location: /vsuQrLib/auth/login.php');
+    header('Location: ../auth/login.php');
     exit;
 }
 

@@ -1,0 +1,64 @@
+html.registration-policy-open,
+html.registration-policy-open body {
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+
+.registration-policy-dialog {
+    width: min(44rem, calc(100% - 2rem));
+    max-height: calc(100vh - 2rem);
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    color: var(--text-dark);
+    background: var(--glass-floating);
+    border: 1px solid var(--library-border);
+    border-radius: var(--library-modal-radius);
+    box-shadow: var(--glass-floating-shadow);
+}
+
+.registration-policy-dialog[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.registration-policy-dialog::backdrop {
+    background: rgba(10, 30, 25, .57);
+}
+
+.registration-policy-header,
+.registration-policy-body {
+    padding: clamp(.85rem, 3vw, 1.5rem);
+}
+
+.registration-policy-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    border-bottom: 1px solid var(--library-border);
+}
+
+.registration-policy-close {
+    flex: 0 0 auto;
+    min-width: 44px;
+    min-height: 44px;
+    color: inherit;
+    font-size: 1.65rem;
+    line-height: 1;
+    border: 1px solid var(--library-border);
+    border-radius: var(--library-control-radius);
+    background: transparent;
+}
+
+.registration-policy-close:hover {
+    background: var(--glass-header);
+}
+
+.registration-policy-body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    line-height: 1.65;
+}

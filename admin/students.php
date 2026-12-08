@@ -7,7 +7,7 @@ require_once __DIR__ . '/../includes/student_admin.php';
 require_once __DIR__ . '/../includes/student_options.php';
 
 if ($_SESSION['role'] !== 'Admin') {
-    header('Location: /vsuQrLib/index.php');
+    header('Location: ../index.php');
     exit;
 }
 

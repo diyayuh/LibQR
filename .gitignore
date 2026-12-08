@@ -24,6 +24,9 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.bak
-/config/database.php
+/config/deployment.php
 /config/mail.php
 /config/smtp-ca.local.pem
+
+#sftp
+.vscode/sftp.json

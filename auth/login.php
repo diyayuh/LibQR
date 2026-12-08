@@ -31,7 +31,7 @@ $csrfToken = generateCSRFToken();
 
         <div class="logo-container">
             <img
-                src="/vsuQrLib/assets/images/libra-logo.png"
+                src="../assets/images/libra-logo.png"
                 alt="LibRA Logo"
                 class="system-logo"
             >
@@ -46,7 +46,7 @@ $csrfToken = generateCSRFToken();
             </h1>
 
             <p class="system-tagline">
-                Your Digital Library, One Scan Away.
+                Welcome to VSU QRLibrary!
             </p>
 
         </div>
@@ -174,8 +174,7 @@ function togglePassword() {
 
     const isHidden = password.type === 'password';
 
-    password.type = isH
-    idden ? 'text' : 'password';
+    password.type = isHidden ? 'text' : 'password';
 
     const iconName = isHidden ? "eye-off" : "eye";
     icon.querySelector("use").setAttribute("href", "../assets/lucide.svg#" + iconName);

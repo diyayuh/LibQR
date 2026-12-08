@@ -3,7 +3,7 @@
 require_once __DIR__ . '/../includes/auth_check.php';
 
 if ($_SESSION['role'] !== 'Admin') {
-    header('Location: /vsuQrLib/student/dashboard.php');
+    header('Location: ../student/dashboard.php');
     exit;
 }
 

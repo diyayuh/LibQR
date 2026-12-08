@@ -3,7 +3,7 @@ require_once __DIR__ . '/../includes/auth_check.php';
 require_once __DIR__ . '/../config/database.php';
 
 if ($_SESSION['role'] !== 'Student') {
-    header('Location: /vsuQrLib/auth/login.php');
+    header('Location: ../auth/login.php');
     exit;
 }
 

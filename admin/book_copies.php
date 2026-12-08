@@ -137,6 +137,36 @@ function e($value): string
             color: #6c757d;
             text-align: center;
         }
+
+        @media (width < 576px) {
+            #copy-results .copy-checkbox-cell,
+            #copy-results .mobile-table-header-control {
+                padding-block: 0;
+            }
+
+            #copy-results .copy-checkbox-cell {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            #copy-results .copy-checkbox-cell > .mobile-table-label {
+                display: none;
+            }
+
+            #copy-results .copy-checkbox-label {
+                display: flex;
+                align-items: center;
+                gap: .65rem;
+                min-height: var(--library-touch-height, 44px);
+                width: 100%;
+                cursor: pointer;
+            }
+
+            #copy-results .copy-checkbox-label .form-check-input {
+                flex: 0 0 auto;
+                width: 1.25rem;
+                height: 1.25rem;
+            }
+        }
     </style>
     <?php require __DIR__ . '/../includes/library_styles.php'; ?>
 </head>
@@ -211,7 +241,7 @@ function e($value): string
 
                         <tr>
                             <th scope="col">
-                                <label class="d-flex flex-column align-items-center gap-1 small text-center">
+                                <label class="copy-checkbox-label d-flex flex-sm-column align-items-center gap-sm-1 small text-sm-center">
                                     <input type="checkbox" class="form-check-input mt-0" id="select-filtered-copies">
                                     <span>Select all matches</span>
                                 </label>

@@ -3,7 +3,7 @@
 require_once __DIR__ . '/../includes/auth_check.php';
 
 if ($_SESSION['role'] !== 'Admin') {
-    header('Location: /vsuQrLib/auth/login.php');
+    header('Location: ../auth/login.php');
     exit;
 }
 
@@ -216,14 +216,6 @@ $cards = [
             --card-color: #a13f37;
         }
 
-        .page-footer {
-            text-align: center;
-            color: var(--text-muted);
-            font-size: var(--library-support-size);
-            margin-top: 35px;
-            padding-bottom: 12px;
-        }
-
         @media (width < 992px) {
             .main-content {
                 padding: 22px;
@@ -380,10 +372,8 @@ require __DIR__ . '/../includes/library_navigation.php';
 
     <?php require __DIR__ . '/../includes/loan_notification_dashboard.php'; ?>
 
-    <footer class="page-footer">
-        © <?= date('Y') ?> Visayas State University Isabel
-        <br>
-        VSU QRLibrary | LibRA
+    <footer class="mt-4 pb-4">
+        <?php require __DIR__ . '/../includes/library_policy_footer.php'; ?>
     </footer>
 
 </main>

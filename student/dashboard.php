@@ -8,7 +8,7 @@ require_once __DIR__ . '/../includes/student_qr.php';
 require_once __DIR__ . '/../config/database.php';
 
 if ($_SESSION['role'] !== 'Student') {
-    header('Location: /vsuQrLib/auth/login.php');
+    header('Location: ../auth/login.php');
     exit;
 }
 
@@ -222,12 +222,7 @@ require __DIR__ . '/../includes/library_navigation.php';
 </main>
 
 <footer class="container pb-4">
-    <div class="library-policy-footer small text-body-secondary">
-        <span>&copy; <?= date('Y') ?> Visayas State University Isabel</span>
-        <nav class="d-flex flex-wrap gap-3" aria-label="Library policies">
-            <?php require __DIR__ . '/../includes/library_policy_links.php'; ?>
-        </nav>
-    </div>
+    <?php require __DIR__ . '/../includes/library_policy_footer.php'; ?>
 </footer>
 
 <!-- Mandatory Password Change Modal -->

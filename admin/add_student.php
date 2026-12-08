@@ -7,7 +7,7 @@ require_once __DIR__ . '/../includes/student_options.php';
 
 // Admin-only access
 if ($_SESSION['role'] !== 'Admin') {
-    header('Location: /vsuQrLib/auth/login.php');
+    header('Location: ../auth/login.php');
     exit;
 }
 
